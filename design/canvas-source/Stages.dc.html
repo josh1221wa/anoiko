@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Anoiko wall stages</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Literata:ital,opsz,wght@0,7..72,300..600;1,7..72,300..600&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#D2A85A}a:hover{color:#ECE7DC}
+.t-dark{--board:#0B0E14;--bg:#10141C;--surface:#19202B;--surface-2:#222A37;--line:#2C3443;--text:#ECE7DC;--muted:#8A93A2;--gold:#D2A85A;--gold-text:#D2A85A;--gold-soft:rgba(210,168,90,.26);--on-gold:#10141C;--stone-b:#4A5465;--shadow:rgba(0,0,0,.45)}
+.t-light{--board:#E4DDD0;--bg:#F3EEE4;--surface:#FBF8F2;--surface-2:#EAE3D5;--line:#DDD3C1;--text:#161B24;--muted:#5E6675;--gold:#C99A45;--gold-text:#8C6420;--gold-soft:rgba(201,154,69,.28);--on-gold:#161B24;--stone-b:#B3A68E;--shadow:rgba(60,45,20,.18)}
+.phone{width:390px;height:844px;flex:none;box-sizing:border-box;border-radius:40px;overflow:hidden;position:relative;background:var(--bg);color:var(--text);font-family:Inter,system-ui,sans-serif;display:flex;flex-direction:column;box-shadow:0 0 0 1px var(--line),0 30px 60px -20px var(--shadow)}
+.scene{position:relative;width:260px;height:220px;flex:none}
+.st{position:absolute;display:block;border-radius:3px;background:var(--gold)}
+.st.roof{opacity:.8}
+.st.key{background:var(--text)}
+.btn{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;height:52px;padding:0 24px;border-radius:26px;font:600 16px/1 Inter,system-ui,sans-serif}
+.btn.primary{background:var(--gold);color:var(--on-gold)}
+.btn.quiet{color:var(--muted);height:44px;padding:0 12px}
+.nav{display:flex;justify-content:space-around;padding:12px 8px 24px;background:var(--surface)}
+.tab{all:unset;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px;width:96px;font:500 12px/16px Inter,system-ui,sans-serif;color:var(--muted)}
+.tab .ind{display:flex;align-items:center;justify-content:center;width:64px;height:32px;border-radius:16px}
+.tab.on{color:var(--text)}
+.tab.on .ind{background:var(--surface-2);color:var(--gold-text)}
+.ico{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.label{margin:0;font:600 12px/16px Inter,system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.iconbtn{all:unset;cursor:pointer;display:flex;align-items:center;justify-content:center;width:48px;height:48px;border-radius:24px;color:var(--muted)}
+.cap{margin:0;font:500 14px/20px Inter,system-ui,sans-serif;color:var(--muted)}
+.cap b{color:var(--text);font-weight:600;margin-right:5px}
+.card{width:300px;height:400px;box-sizing:border-box;padding:20px;border-radius:20px;background:var(--surface);display:flex;flex-direction:column;gap:6px}
+.card .scene{background:var(--bg);border-radius:14px;margin-bottom:12px}
+.card h3{margin:0;font:400 26px/32px Literata,serif;color:var(--text)}
+.card p.d{margin:0;font:400 14px/20px Inter,system-ui,sans-serif;color:var(--muted)}
+.ground{position:absolute;left:0;top:210px;width:260px;height:1px;background:var(--line)}
+.door{position:absolute;left:100px;top:123px;width:60px;height:87px;border-radius:30px 30px 0 0;background:var(--gold-soft)}
+</style>
+</helmet>
+<div class="{{themeClass}}" style="width: 1458px; height: 1080px; box-sizing: border-box; padding: 40px; background: var(--board); display: flex; gap: 40px; align-items: flex-start; font-family: Inter, system-ui, sans-serif">
+
+<div style="display: flex; flex-direction: column; gap: 14px; width: 948px">
+  <p class="cap"><b>18</b>The wall grows into a house: one shape per milestone</p>
+  <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px">
+    <div class="card">
+      <div class="scene"><span class="ground"></span><sc-for list="{{sCourse}}" as="s" hint-placeholder-count="14"><span class="{{s.cls}}" style="left: {{s.x}}px; top: {{s.y}}px; width: {{s.w}}px; height: {{s.h}}px; transform: rotate({{s.r}}deg)"></span></sc-for></div>
+      <p class="label" style="color: var(--gold-text)">Day 14 · 2 weeks</p>
+      <h3>First course</h3>
+      <p class="d">Before 60 days the wall is courses only, laid row by row.</p>
+    </div>
+    <div class="card">
+      <div class="scene"><span class="ground"></span><sc-for list="{{sWall}}" as="s" hint-placeholder-count="30"><span class="{{s.cls}}" style="left: {{s.x}}px; top: {{s.y}}px; width: {{s.w}}px; height: {{s.h}}px; transform: rotate({{s.r}}deg)"></span></sc-for></div>
+      <p class="label" style="color: var(--gold-text)">Day 30 · 1 month</p>
+      <h3>Wall</h3>
+      <p class="d">A solid wall that can stand on its own.</p>
+    </div>
+    <div class="card">
+      <div class="scene"><span class="ground"></span><sc-for list="{{sArch}}" as="s" hint-placeholder-count="50"><span class="{{s.cls}}" style="left: {{s.x}}px; top: {{s.y}}px; width: {{s.w}}px; height: {{s.h}}px; transform: rotate({{s.r}}deg)"></span></sc-for></div>
+      <p class="label" style="color: var(--gold-text)">Day 60 · 2 months</p>
+      <h3>Arch</h3>
+      <p class="d">An opening appears in the wall, framed by an arch of seven stones.</p>
+    </div>
+    <div class="card">
+      <div class="scene"><span class="ground"></span><sc-for list="{{sKey}}" as="s" hint-placeholder-count="58"><span class="{{s.cls}}" style="left: {{s.x}}px; top: {{s.y}}px; width: {{s.w}}px; height: {{s.h}}px; transform: rotate({{s.r}}deg)"></span></sc-for></div>
+      <p class="label" style="color: var(--gold-text)">Day 90 · 3 months</p>
+      <h3>Keystone</h3>
+      <p class="d">The top stone locks the arch in place, set in parchment so it stands out.</p>
+    </div>
+    <div class="card">
+      <div class="scene"><span class="ground"></span><sc-for list="{{sRoof}}" as="s" hint-placeholder-count="80"><span class="{{s.cls}}" style="left: {{s.x}}px; top: {{s.y}}px; width: {{s.w}}px; height: {{s.h}}px; transform: rotate({{s.r}}deg)"></span></sc-for></div>
+      <p class="label" style="color: var(--gold-text)">Day 180 · 6 months</p>
+      <h3>Roof</h3>
+      <p class="d">A stepped gable rises over the wall. There is shelter now.</p>
+    </div>
+    <div class="card">
+      <div class="scene"><span class="ground"></span><span class="door"></span><sc-for list="{{sHome}}" as="s" hint-placeholder-count="82"><span class="{{s.cls}}" style="left: {{s.x}}px; top: {{s.y}}px; width: {{s.w}}px; height: {{s.h}}px; transform: rotate({{s.r}}deg)"></span></sc-for></div>
+      <p class="label" style="color: var(--gold-text)">Day 365 · 1 year</p>
+      <h3>Home</h3>
+      <p class="d">A chimney and a warm, lit doorway. The house is finished.</p>
+    </div>
+  </div>
+  <p style="margin: 6px 0 0; max-width: 900px; font-size: 14px; line-height: 22px; color: var(--muted)">These drawings show the shapes, not exact counts. In the app every stone is still one clean day: each new stone fills the next spot in the house plan, and stones shrink as the house grows so it always fits. A relapse brings the whole house down, back to the first stone. First stone (1 day), Footing (3) and Foundation (7) are early courses of the same wall.</p>
+</div>
+
+<figure style="margin: 0; display: flex; flex-direction: column; gap: 14px">
+  <figcaption class="cap"><b>19</b>Today at 95 days (Keystone stage)</figcaption>
+  <div class="phone">
+    <header style="display: flex; align-items: center; justify-content: space-between; padding: 16px 12px 0 24px; height: 64px; box-sizing: border-box">
+      <div style="display: flex; align-items: center; gap: 10px"><svg width="28" height="28" viewBox="0 0 48 48" aria-hidden="true"><rect x="5" y="27" width="18" height="11" rx="3" style="fill: var(--stone-b)"></rect><rect x="25" y="27" width="18" height="11" rx="3" style="fill: var(--stone-b)"></rect><rect x="15" y="13" width="18" height="11" rx="3" style="fill: var(--gold)"></rect></svg><span style="font-family: Literata, serif; font-size: 20px; line-height: 28px">My streak</span></div>
+      <button class="iconbtn" aria-label="Settings"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"></path><circle cx="15" cy="7" r="2"></circle><circle cx="9" cy="17" r="2"></circle></svg></button>
+    </header>
+    <div style="padding: 20px 24px 0; display: flex; flex-direction: column; align-items: center; gap: 4px">
+      <p class="label">Current streak</p>
+      <div style="font-family: Literata, serif; font-weight: 300; font-size: 104px; line-height: 1.05; letter-spacing: -0.03em">95</div>
+      <div style="font-family: Literata, serif; font-size: 22px; line-height: 28px; color: var(--muted)">days</div>
+      <div style="margin-top: 8px; font-size: 16px; line-height: 24px; font-weight: 500; font-variant-numeric: tabular-nums">3 h 40 min</div>
+    </div>
+    <div style="padding: 12px 24px 0; display: flex; justify-content: center">
+      <div class="scene"><span class="ground"></span><sc-for list="{{sKey}}" as="s" hint-placeholder-count="58"><span class="{{s.cls}}" style="left: {{s.x}}px; top: {{s.y}}px; width: {{s.w}}px; height: {{s.h}}px; transform: rotate({{s.r}}deg)"></span></sc-for></div>
+    </div>
+    <div style="padding: 12px 24px 0; display: flex; justify-content: center; gap: 20px">
+      <span class="cap">Best <b>95</b>days</span><span class="cap">Roof in <b>85</b>days</span>
+    </div>
+    <div style="margin-top: auto; padding: 0 24px 20px; display: flex; flex-direction: column; gap: 8px">
+      <button class="btn primary"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><circle cx="12" cy="12" r="8"></circle></svg>I feel an urge</button>
+      <button class="btn quiet">Reset counter</button>
+    </div>
+    <nav class="nav" aria-label="Main">
+      <button class="tab on"><span class="ind"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="13" width="8" height="6" rx="1.5"></rect><rect x="13" y="13" width="8" height="6" rx="1.5"></rect><rect x="8" y="5" width="8" height="6" rx="1.5"></rect></svg></span>Today</button>
+      <button class="tab"><span class="ind"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 14c2.5 0 2.5-6 5-6s2.5 8 5 8 2.5-8 5-8 2.5 6 5 6"></path></svg></span>Urges</button>
+      <button class="tab"><span class="ind"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20h5v-5h5v-5h5V5h3"></path></svg></span>Progress</button>
+    </nav>
+  </div>
+</figure>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["dark","light"],"default":"dark"},"$preview":{"width":1458,"height":1080}}'>
+class Component extends DCLogic {
+  house(stage) {
+    const out = [];
+    const W = 24, H = 12, PX = 27, PY = 15, G = 210;
+    const top = (r) => G - (r + 1) * PY + 3;
+    const rows = { course: 2, wall: 4, arch: 7, key: 8, roof: 8, home: 8 }[stage];
+    const limit = { course: 14, wall: 30 }[stage] || 1e9;
+    const hasArch = ['arch', 'key', 'roof', 'home'].indexOf(stage) !== -1;
+    let n = 0;
+    for (let r = 0; r < rows; r++) {
+      const odd = r % 2 === 1;
+      const cnt = odd ? 8 : 9;
+      const x0 = odd ? 23.5 : 10;
+      for (let i = 0; i < cnt; i++) {
+        if (n >= limit) break;
+        const x = x0 + i * PX, y = top(r);
+        const cx = x + W / 2, cy = y + H / 2;
+        if (hasArch) {
+          const inOpening = r <= 3 && x + W > 100 && x < 160;
+          const d = Math.hypot(cx - 130, cy - 153);
+          if (inOpening || (r > 3 && d < 46)) continue;
+        }
+        out.push({ cls: 'st', x: x, y: y, w: W, h: H, r: 0 });
+        n++;
+      }
+    }
+    if (hasArch) {
+      [180, 150, 120, 90, 60, 30, 0].forEach((t) => {
+        const a = t * Math.PI / 180;
+        const cx = 130 + 36 * Math.cos(a), cy = 153 - 36 * Math.sin(a);
+        const key = t === 90 && stage !== 'arch';
+        const w = key ? 14 : 12, h = key ? 17 : 13;
+        out.push({ cls: 'st' + (key ? ' key' : ''), x: +(cx - w / 2).toFixed(1), y: +(cy - h / 2).toFixed(1), w: w, h: h, r: 90 - t });
+      });
+    }
+    if (stage === 'roof' || stage === 'home') {
+      [8, 6, 5, 3, 1].forEach((c, k) => {
+        const y = top(8 + k), x0 = 130 - (c * PX - 3) / 2;
+        for (let i = 0; i < c; i++) out.push({ cls: 'st roof', x: x0 + i * PX, y: y, w: W, h: H, r: 0 });
+      });
+    }
+    if (stage === 'home') {
+      out.push({ cls: 'st', x: 176, y: top(11), w: W, h: H, r: 0 });
+      out.push({ cls: 'st', x: 176, y: top(12), w: W, h: H, r: 0 });
+    }
+    return out;
+  }
+  renderVals() {
+    return {
+      themeClass: (this.props.theme ?? 'dark') === 'light' ? 't-light' : 't-dark',
+      sCourse: this.house('course'),
+      sWall: this.house('wall'),
+      sArch: this.house('arch'),
+      sKey: this.house('key'),
+      sRoof: this.house('roof'),
+      sHome: this.house('home')
+    };
+  }
+}
+</script>
+</body>
+</html>

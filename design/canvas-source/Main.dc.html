@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Anoiko foundations</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Literata:ital,opsz,wght@0,7..72,300..600;1,7..72,300..600&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#D2A85A}a:hover{color:#ECE7DC}
+.t-dark{--board:#0B0E14;--bg:#10141C;--surface:#19202B;--surface-2:#222A37;--line:#2C3443;--text:#ECE7DC;--muted:#8A93A2;--gold:#D2A85A;--gold-text:#D2A85A;--on-gold:#10141C;--dusk:#6E8FA3;--stone-a:#3A4353;--stone-b:#4A5465;--scrim:rgba(5,7,10,.66);--shadow:rgba(0,0,0,.45)}
+.t-light{--board:#E4DDD0;--bg:#F3EEE4;--surface:#FBF8F2;--surface-2:#EAE3D5;--line:#DDD3C1;--text:#161B24;--muted:#5E6675;--gold:#C99A45;--gold-text:#8C6420;--on-gold:#161B24;--dusk:#3F6479;--stone-a:#C9BEA9;--stone-b:#B3A68E;--scrim:rgba(22,27,36,.42);--shadow:rgba(60,45,20,.18)}
+.wall{display:flex;flex-direction:column-reverse;gap:4px;align-items:flex-start}
+.course{display:flex;gap:4px}
+.course.offset{padding-left:13px}
+.stone{display:block;width:22px;height:12px;border-radius:3px;flex:none}
+.stone.a{background:var(--stone-a)}
+.stone.b{background:var(--stone-b)}
+.stone.cur{background:var(--gold)}
+.stone.today{background:transparent;box-shadow:inset 0 0 0 1.5px var(--gold)}
+.btn{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;height:52px;padding:0 24px;border-radius:26px;font:600 16px/1 Inter,system-ui,sans-serif}
+.btn.primary{background:var(--gold);color:var(--on-gold)}
+.btn.secondary{color:var(--text);box-shadow:inset 0 0 0 1px var(--line)}
+.btn.quiet{color:var(--muted);height:44px;padding:0 12px}
+.chip{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 14px;border-radius:18px;font:500 14px/1 Inter,system-ui,sans-serif;color:var(--text);box-shadow:inset 0 0 0 1px var(--line)}
+.chip.on{background:var(--surface-2);box-shadow:inset 0 0 0 1.5px var(--gold)}
+.switch{all:unset;cursor:pointer;display:inline-block;flex:none;width:52px;height:32px;border-radius:16px;background:var(--surface-2);box-shadow:inset 0 0 0 1px var(--line);position:relative}
+.switch::after{content:"";position:absolute;top:6px;left:6px;width:20px;height:20px;border-radius:10px;background:var(--muted)}
+.switch.on{background:var(--gold);box-shadow:none}
+.switch.on::after{left:24px;top:4px;width:24px;height:24px;border-radius:12px;background:var(--on-gold)}
+.seg{all:unset;cursor:pointer;display:flex;align-items:center;justify-content:center;width:48px;height:48px;border-radius:14px;font:600 16px/1 Inter,system-ui,sans-serif;color:var(--text);box-shadow:inset 0 0 0 1px var(--line)}
+.seg.on{background:var(--gold);color:var(--on-gold);box-shadow:none}
+.nav{margin-top:auto;display:flex;justify-content:space-around;padding:12px 8px 24px;background:var(--surface)}
+.tab{all:unset;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px;width:96px;font:500 12px/16px Inter,system-ui,sans-serif;color:var(--muted)}
+.tab .ind{display:flex;align-items:center;justify-content:center;width:64px;height:32px;border-radius:16px}
+.tab.on{color:var(--text)}
+.tab.on .ind{background:var(--surface-2);color:var(--gold-text)}
+.ico{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.label{margin:0;font:600 12px/16px Inter,system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+</style>
+</helmet>
+<div class="t-dark" style="width: 1600px; height: 3200px; box-sizing: border-box; padding: 80px; background: var(--board); color: var(--text); font-family: Inter, system-ui, sans-serif; display: flex; flex-direction: column; gap: 72px">
+
+<header style="display: flex; justify-content: space-between; align-items: flex-end; gap: 48px">
+  <div style="display: flex; flex-direction: column; gap: 16px">
+    <p class="label">Design foundations · v0.1 · Android first</p>
+    <div style="display: flex; align-items: center; gap: 28px">
+      <div style="width: 120px; height: 120px; border-radius: 28px; background: #10141C; box-shadow: 0 0 0 1px var(--line); display: flex; align-items: center; justify-content: center">
+        <svg width="76" height="76" viewBox="0 0 48 48" role="img" aria-label="Anoiko app icon: two stones with a gold stone laid on top"><rect x="5" y="27" width="18" height="11" rx="3" style="fill: #4A5465"></rect><rect x="25" y="27" width="18" height="11" rx="3" style="fill: #4A5465"></rect><rect x="15" y="13" width="18" height="11" rx="3" style="fill: #D2A85A"></rect></svg>
+      </div>
+      <h1 style="margin: 0; font-family: Literata, serif; font-weight: 400; font-size: 120px; line-height: 1; letter-spacing: -0.02em">Anoiko</h1>
+    </div>
+    <p style="margin: 0; font-size: 20px; line-height: 28px; color: var(--muted)">AN-oy-ko · from <span lang="el" style="font-family: Literata, serif; color: var(--text)">ανοικοδομώ</span> (anoikodomó), “I rebuild”</p>
+  </div>
+  <p style="margin: 0; max-width: 540px; font-size: 18px; line-height: 28px; color: var(--muted)">A quiet, private streak counter for people rebuilding after a habit. Every clean day lays a stone. A relapse brings the wall down, and you build it again, aiming past your best. Everything stays on the phone. Open source, free forever.</p>
+</header>
+
+<section style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px">
+  <div style="background: var(--surface); border-radius: 20px; padding: 28px; display: flex; flex-direction: column; gap: 10px">
+    <p class="label" style="color: var(--gold-text)">01</p>
+    <h3 style="margin: 0; font-family: Literata, serif; font-weight: 500; font-size: 22px; line-height: 28px">Rebuilding, not punishment</h3>
+    <p style="margin: 0; font-size: 15px; line-height: 23px; color: var(--muted)">A reset brings the wall down, with no shame and no lectures. Your best streak stays on record as the height to beat.</p>
+  </div>
+  <div style="background: var(--surface); border-radius: 20px; padding: 28px; display: flex; flex-direction: column; gap: 10px">
+    <p class="label" style="color: var(--gold-text)">02</p>
+    <h3 style="margin: 0; font-family: Literata, serif; font-weight: 500; font-size: 22px; line-height: 28px">Calm over loud</h3>
+    <p style="margin: 0; font-size: 15px; line-height: 23px; color: var(--muted)">No confetti, no red, no ticking seconds. Slow motion, quiet copy and a single gold accent carry all emphasis.</p>
+  </div>
+  <div style="background: var(--surface); border-radius: 20px; padding: 28px; display: flex; flex-direction: column; gap: 10px">
+    <p class="label" style="color: var(--gold-text)">03</p>
+    <h3 style="margin: 0; font-family: Literata, serif; font-weight: 500; font-size: 22px; line-height: 28px">Private by default</h3>
+    <p style="margin: 0; font-size: 15px; line-height: 23px; color: var(--muted)">No account, no server, no analytics. App lock and a hidden recents preview. The habit is only named where you choose to name it.</p>
+  </div>
+  <div style="background: var(--surface); border-radius: 20px; padding: 28px; display: flex; flex-direction: column; gap: 10px">
+    <p class="label" style="color: var(--gold-text)">04</p>
+    <h3 style="margin: 0; font-family: Literata, serif; font-weight: 500; font-size: 22px; line-height: 28px">Plain, adult words</h3>
+    <p style="margin: 0; font-size: 15px; line-height: 23px; color: var(--muted)">Say what happened, kindly. Never shame, never moralise, never borrow another brand's name.</p>
+  </div>
+</section>
+
+<section style="display: flex; flex-direction: column; gap: 28px">
+  <div style="display: flex; justify-content: space-between; align-items: flex-end; gap: 40px">
+    <h2 style="margin: 0; font-family: Literata, serif; font-weight: 400; font-size: 40px; line-height: 48px">Color</h2>
+    <p style="margin: 0; max-width: 760px; font-size: 16px; line-height: 24px; color: var(--muted)">Two themes that follow the phone's setting. Night is the signature look; Parchment is its daylight twin. Gold is the only accent, and the app uses no red anywhere, because a reset is not an error. All text pairs pass WCAG AA (gold on ink is 8.3:1).</p>
+  </div>
+  <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px">
+    <div style="background: #10141C; color: #ECE7DC; border-radius: 28px; padding: 32px; box-shadow: 0 0 0 1px #2C3443; display: flex; flex-direction: column; gap: 24px">
+      <div style="display: flex; justify-content: space-between; align-items: baseline">
+        <h3 style="margin: 0; font-family: Literata, serif; font-weight: 500; font-size: 24px">Night</h3>
+        <span style="font-size: 13px; color: #8A93A2">Dark theme · default look</span>
+      </div>
+      <div style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 18px">
+        <div style="display: flex; flex-direction: column; gap: 6px"><div style="height: 72px; border-radius: 14px; background: #10141C; box-shadow: inset 0 0 0 1px #2C3443"></div><b style="font-size: 14px; font-weight: 600">Ink</b><span style="font-size: 12px; line-height: 16px; color: #8A93A2">Background<br>#10141C</span></div>
+        <div style="display: flex; flex-direction: column; gap: 6px"><div style="height: 72px; border-radius: 14px; background: #19202B"></div><b style="font-size: 14px; font-weight: 600">Slate</b><span style="font-size: 12px; line-height: 16px; color: #8A93A2">Surface, cards<br>#19202B</span></div>
+        <div style="display: flex; flex-direction: column; gap: 6px"><div style="height: 72px; border-radius: 14px; background: #222A37"></div><b style="font-size: 14px; font-weight: 600">Raised</b><span style="font-size: 12px; line-height: 16px; color: #8A93A2">Sheets, chips<br>#222A37</span></div>
+        <div style="display: flex; flex-direction: column; gap: 6px"><div style="height: 72px; border-radius: 14px; background: #2C3443"></div><b style="font-size: 14px; font-weight: 600">Seam</b><span style="font-size: 12px; line-height: 16px; color: #8A93A2">Lines, outlines<br>#2C3443</span></div>
+        <div style="display: flex; flex-direction: column; gap: 6px"><div style="height: 72px; border-radius: 14px; background: #ECE7DC"></div><b style="font-size: 14px; font-weight: 600">Parchment</b><span style="font-size: 12px; line-height: 16px; color: #8A93A2">Text<br>#ECE7DC</span></div>
+        <div style="display: flex; flex-direction: column; gap: 6px"><div style="height: 72px; border-radius: 14px; background: #8A93A2"></div><b style="font-size: 14px; font-weight: 600">Fog</b><span style="font-size: 12px; line-height: 16px; color: #8A93A2">Secondary text<br>#8A93A2</span></div>
+        <div style="display: flex; flex-direction: column; gap: 6px"><div style="height: 72px; border-radius: 14px; background: #D2A85A"></div><b style="font-size: 14px; font-weight: 600">Lamp gold</b><span style="font-size: 12px; line-height: 16px; color: #8A93A2">Accent, current course<br>#D2A85A</span></div>
+        <div style="display: flex; flex-direction: column; gap: 6px"><div style="height: 72px; border-radius: 14px; background: #6E8FA3"></div><b style="font-size: 14px; font-weight: 600">Dusk</b><span style="font-size: 12px; line-height: 16px; color: #8A93A2">Calm, breathing<br>#6E8FA3</span></div>
+        <div style="display: flex; flex-direction: column; gap: 6px"><div style="height: 72px; border-radius: 14px; background: #3A4353"></div><b style="font-size: 14px; font-weight: 600">Stone A</b><span style="font-size: 12px; line-height: 16px; color: #8A93A2">Muted fills, charts<br>#3A4353</span></div>
+        <div style="display: flex; flex-direction: column; gap: 6px"><div style="height: 72px; border-radius: 14px; background: #4A5465"></div><b style="font-size: 14px; font-weight: 600">Stone B</b><span style="font-size: 12px; line-height: 16px; color: #8A93A2">Icon base, charts<br>#4A5465</span></div>
+      </div>
+    </div>
+    <div style="background: #F3EEE4; color: #161B24; border-radius: 28px; padding: 32px; display: flex; flex-direction: column; gap: 24px">
+      <div style="display: flex; justify-content: space-between; align-items: baseline">
+        <h3 style="margin: 0; font-family: Literata, serif; font-weight: 500; font-size: 24px">Parchment</h3>
+        <span style="font-size: 13px; color: #5E6675">Light theme</span>
+      </div>
+      <div style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 18px">
+        <div style="display: flex; flex-direction: column; gap: 6px"><div style="height: 72px; border-radius: 14px; background: #F3EEE4; box-shadow: inset 0 0 0 1px #DDD3C1"></div><b style="font-size: 14px; font-weight: 600">Parchment</b><span style="font-size: 12px; line-height: 16px; color: #5E6675">Background<br>#F3EEE4</span></div>
+        <div style="display: flex; flex-direction: column; gap: 6px"><div style="height: 72px; border-radius: 14px; background: #FBF8F2; box-shadow: inset 0 0 0 1px #DDD3C1"></div><b style="font-size: 14px; font-weight: 600">Chalk</b><span style="font-size: 12px; line-height: 16px; color: #5E6675">Surface, cards<br>#FBF8F2</span></div>
+        <div style="display: flex; flex-direction: column; gap: 6px"><div style="height: 72px; border-radius: 14px; background: #EAE3D5"></div><b style="font-size: 14px; font-weight: 600">Sand</b><span style="font-size: 12px; line-height: 16px; color: #5E6675">Sheets, chips<br>#EAE3D5</span></div>
+        <div style="display: flex; flex-direction: column; gap: 6px"><div style="height: 72px; border-radius: 14px; background: #DDD3C1"></div><b style="font-size: 14px; font-weight: 600">Seam</b><span style="font-size: 12px; line-height: 16px; color: #5E6675">Lines, outlines<br>#DDD3C1</span></div>
+        <div style="display: flex; flex-direction: column; gap: 6px"><div style="height: 72px; border-radius: 14px; background: #161B24"></div><b style="font-size: 14px; font-weight: 600">Ink</b><span style="font-size: 12px; line-height: 16px; color: #5E6675">Text<br>#161B24</span></div>
+        <div style="display: flex; flex-direction: column; gap: 6px"><div style="height: 72px; border-radius: 14px; background: #5E6675"></div><b style="font-size: 14px; font-weight: 600">Pebble</b><span style="font-size: 12px; line-height: 16px; color: #5E6675">Secondary text<br>#5E6675</span></div>
+        <div style="display: flex; flex-direction: column; gap: 6px"><div style="height: 72px; border-radius: 14px; background: #C99A45"></div><b style="font-size: 14px; font-weight: 600">Gold</b><span style="font-size: 12px; line-height: 16px; color: #5E6675">Fills, current course<br>#C99A45</span></div>
+        <div style="display: flex; flex-direction: column; gap: 6px"><div style="height: 72px; border-radius: 14px; background: #8C6420"></div><b style="font-size: 14px; font-weight: 600">Gold text</b><span style="font-size: 12px; line-height: 16px; color: #5E6675">Links, highlights<br>#8C6420</span></div>
+        <div style="display: flex; flex-direction: column; gap: 6px"><div style="height: 72px; border-radius: 14px; background: #3F6479"></div><b style="font-size: 14px; font-weight: 600">Dusk</b><span style="font-size: 12px; line-height: 16px; color: #5E6675">Calm, breathing<br>#3F6479</span></div>
+        <div style="display: flex; flex-direction: column; gap: 6px"><div style="height: 72px; border-radius: 14px; overflow: hidden; display: flex"><div style="flex: 1; background: #C9BEA9"></div><div style="flex: 1; background: #B3A68E"></div></div><b style="font-size: 14px; font-weight: 600">Stones A / B</b><span style="font-size: 12px; line-height: 16px; color: #5E6675">Muted fills, charts<br>#C9BEA9 · #B3A68E</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section style="display: flex; flex-direction: column; gap: 28px">
+  <div style="display: flex; justify-content: space-between; align-items: flex-end; gap: 40px">
+    <h2 style="margin: 0; font-family: Literata, serif; font-weight: 400; font-size: 40px; line-height: 48px">Typography</h2>
+    <p style="margin: 0; max-width: 760px; font-size: 16px; line-height: 24px; color: var(--muted)"><b style="color: var(--text); font-weight: 600">Literata</b> for the counter and headings: it was made for long reading on Android, feels warm and dignified, and includes Greek, so <span lang="el" style="font-family: Literata, serif">ανοικοδομώ</span> renders properly. <b style="color: var(--text); font-weight: 600">Inter</b> for everything else, with tabular figures so the time never jitters. Both are free (OFL) and can ship inside the app.</p>
+  </div>
+  <div style="display: grid; grid-template-columns: 480px minmax(0, 1fr); gap: 32px">
+    <div style="background: var(--surface); border-radius: 28px; padding: 40px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px">
+      <p class="label">Current streak</p>
+      <div style="font-family: Literata, serif; font-weight: 300; font-size: 168px; line-height: 1; letter-spacing: -0.03em">47</div>
+      <div style="font-family: Literata, serif; font-size: 26px; color: var(--muted)">days</div>
+      <div style="margin-top: 10px; font-size: 18px; font-weight: 500; font-variant-numeric: tabular-nums">6 h 12 min</div>
+    </div>
+    <div style="background: var(--surface); border-radius: 28px; padding: 16px 40px; display: flex; flex-direction: column">
+      <div style="display: grid; grid-template-columns: 200px 300px minmax(0, 1fr); gap: 24px; align-items: center; padding: 18px 0; border-bottom: 1px solid var(--line)"><span class="label">Counter</span><span style="font-size: 14px; color: var(--muted)">Literata Light · 104 / 104</span><span style="font-family: Literata, serif; font-weight: 300; font-size: 64px; line-height: 1">47</span></div>
+      <div style="display: grid; grid-template-columns: 200px 300px minmax(0, 1fr); gap: 24px; align-items: center; padding: 18px 0; border-bottom: 1px solid var(--line)"><span class="label">Display</span><span style="font-size: 14px; color: var(--muted)">Literata Regular · 34 / 40</span><span style="font-family: Literata, serif; font-size: 34px; line-height: 40px">Begin again</span></div>
+      <div style="display: grid; grid-template-columns: 200px 300px minmax(0, 1fr); gap: 24px; align-items: center; padding: 18px 0; border-bottom: 1px solid var(--line)"><span class="label">Title</span><span style="font-size: 14px; color: var(--muted)">Literata Medium · 22 / 28</span><span style="font-family: Literata, serif; font-weight: 500; font-size: 22px; line-height: 28px">Your reasons</span></div>
+      <div style="display: grid; grid-template-columns: 200px 300px minmax(0, 1fr); gap: 24px; align-items: center; padding: 18px 0; border-bottom: 1px solid var(--line)"><span class="label">Body</span><span style="font-size: 14px; color: var(--muted)">Inter Regular · 16 / 24</span><span style="font-size: 16px; line-height: 24px">Everything stays on this phone.</span></div>
+      <div style="display: grid; grid-template-columns: 200px 300px minmax(0, 1fr); gap: 24px; align-items: center; padding: 18px 0; border-bottom: 1px solid var(--line)"><span class="label">Label</span><span style="font-size: 14px; color: var(--muted)">Inter SemiBold · 12 / 16 · caps, +6%</span><span class="label" style="color: var(--text)">Best streak</span></div>
+      <div style="display: grid; grid-template-columns: 200px 300px minmax(0, 1fr); gap: 24px; align-items: center; padding: 18px 0"><span class="label">Numbers</span><span style="font-size: 14px; color: var(--muted)">Inter Medium · tabular figures</span><span style="font-size: 18px; font-weight: 500; font-variant-numeric: tabular-nums">06 h 12 min · 09:41</span></div>
+    </div>
+  </div>
+</section>
+
+<section style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px">
+  <div style="background: var(--surface); border-radius: 28px; padding: 40px; display: flex; flex-direction: column; gap: 24px">
+    <h2 style="margin: 0; font-family: Literata, serif; font-weight: 400; font-size: 40px; line-height: 48px">The wall</h2>
+    <p style="margin: 0; font-size: 16px; line-height: 24px; color: var(--muted)">The signature visual. One stone is one clean day, laid from the bottom up in staggered courses like real masonry. A relapse brings the wall down: the stones fall away in a short, quiet animation, and you build again from the first stone. Only the best streak is kept.</p>
+    <div style="display: flex; justify-content: center; padding: 28px 0; background: var(--bg); border-radius: 20px">
+      <div class="wall">
+        <sc-for list="{{wall}}" as="row" hint-placeholder-count="4">
+          <div class="{{row.cls}}">
+            <sc-for list="{{row.stones}}" as="st" hint-placeholder-count="12"><span class="{{st.cls}}"></span></sc-for>
+          </div>
+        </sc-for>
+      </div>
+    </div>
+    <div style="display: flex; gap: 28px; flex-wrap: wrap">
+      <span style="display: flex; align-items: center; gap: 10px; font-size: 14px"><span class="stone cur"></span>Laid stone, one clean day</span>
+      <span style="display: flex; align-items: center; gap: 10px; font-size: 14px"><span class="stone today"></span>Today, being laid</span>
+    </div>
+    <ul style="margin: 0; padding-left: 20px; font-size: 15px; line-height: 24px; color: var(--muted); display: flex; flex-direction: column; gap: 6px">
+      <li>Today's stone sets at the 24-hour mark (a gentle fill, no sound).</li>
+      <li>As the wall grows, the stones shrink so the whole house always fits on Today.</li>
+      <li>Milestones get building names: First stone, Footing, Foundation, First course, Wall, Arch, Keystone, Roof, and Home at 1 year (oikos = house). Then the house grows into a settlement: Hearth (18 months), Hamlet (2 years), Village (3), Agora (4), Town (5), Walled town (6), Polis (7), Acropolis (8), Theatre (9) and Parthenon (10).</li>
+    </ul>
+  </div>
+  <div style="background: var(--surface); border-radius: 28px; padding: 40px; display: flex; flex-direction: column; gap: 18px">
+    <h2 style="margin: 0 0 6px; font-family: Literata, serif; font-weight: 400; font-size: 40px; line-height: 48px">Components</h2>
+    <p class="label">Buttons: primary · secondary · quiet</p>
+    <div style="display: flex; gap: 12px; align-items: center; flex-wrap: wrap">
+      <button class="btn primary"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><circle cx="12" cy="12" r="8"></circle></svg>I feel an urge</button>
+      <button class="btn secondary">Begin again</button>
+      <button class="btn quiet">Reset counter</button>
+    </div>
+    <p class="label" style="margin-top: 8px">Chips: triggers</p>
+    <div style="display: flex; gap: 8px; flex-wrap: wrap">
+      <button class="chip on">Late night</button>
+      <button class="chip">Bored</button>
+      <button class="chip on">Stressed</button>
+      <button class="chip">Lonely</button>
+      <button class="chip">Phone in bed</button>
+    </div>
+    <p class="label" style="margin-top: 8px">Switches · intensity</p>
+    <div style="display: flex; gap: 32px; align-items: center; flex-wrap: wrap">
+      <div style="display: flex; gap: 12px"><button class="switch on" role="switch" aria-checked="true" aria-label="Example switch, on"></button><button class="switch" role="switch" aria-checked="false" aria-label="Example switch, off"></button></div>
+      <div role="group" aria-label="Urge intensity" style="display: flex; gap: 8px"><button class="seg">1</button><button class="seg">2</button><button class="seg">3</button><button class="seg on">4</button><button class="seg">5</button></div>
+    </div>
+    <p class="label" style="margin-top: 8px">Navigation bar (Android-style indicator)</p>
+    <nav class="nav" aria-label="Main" style="margin-top: 0; border-radius: 20px; padding-bottom: 12px; background: var(--bg)">
+      <button class="tab on"><span class="ind"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="13" width="8" height="6" rx="1.5"></rect><rect x="13" y="13" width="8" height="6" rx="1.5"></rect><rect x="8" y="5" width="8" height="6" rx="1.5"></rect></svg></span>Today</button>
+      <button class="tab"><span class="ind"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 14c2.5 0 2.5-6 5-6s2.5 8 5 8 2.5-8 5-8 2.5 6 5 6"></path></svg></span>Urges</button>
+      <button class="tab"><span class="ind"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20h5v-5h5v-5h5V5h3"></path></svg></span>Progress</button>
+    </nav>
+    <p style="margin: 6px 0 0; font-size: 14px; line-height: 22px; color: var(--muted)">8 dp spacing grid · 48 dp minimum touch targets · corner radii 14 / 20 / 28 / full · icons are 24 dp line icons with a 1.75 stroke.</p>
+  </div>
+</section>
+
+<section style="display: grid; grid-template-columns: 400px minmax(0, 1fr); gap: 32px; align-items: start">
+  <div style="display: flex; flex-direction: column; gap: 16px">
+    <h2 style="margin: 0; font-family: Literata, serif; font-weight: 400; font-size: 40px; line-height: 48px">Voice</h2>
+    <p style="margin: 0; font-size: 16px; line-height: 24px; color: var(--muted)">Calm, dignified, non-shaming: like a steady friend who builds things. Short sentences, no exclamation marks, no emoji.</p>
+    <p style="margin: 0; font-size: 14px; line-height: 22px; color: var(--muted); padding: 16px; border-radius: 14px; box-shadow: inset 0 0 0 1px var(--line)"><b style="color: var(--text); font-weight: 600">Never use the NoFap® trademark</b> anywhere: app name, store listing, icon, domain, marketing, UI text or code. Say “quit porn”, “porn-free streak”, “no PMO” or “habit recovery” instead.</p>
+  </div>
+  <div style="background: var(--surface); border-radius: 28px; padding: 12px 36px">
+    <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; padding: 14px 0; border-bottom: 1px solid var(--line)"><span class="label" style="color: var(--gold-text)">Say</span><span class="label">Avoid</span></div>
+    <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; padding: 16px 0; border-bottom: 1px solid var(--line); font-size: 16px"><span>Begin again.</span><span style="color: var(--muted)">You failed. · Relapse detected.</span></div>
+    <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; padding: 16px 0; border-bottom: 1px solid var(--line); font-size: 16px"><span>47 days is still your best.</span><span style="color: var(--muted)">Streak lost.</span></div>
+    <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; padding: 16px 0; border-bottom: 1px solid var(--line); font-size: 16px"><span>It passed. Well held.</span><span style="color: var(--muted)">Crushing it, champ!</span></div>
+    <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; padding: 16px 0; border-bottom: 1px solid var(--line); font-size: 16px"><span>Urges rise, peak and pass.</span><span style="color: var(--muted)">Resist temptation.</span></div>
+    <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; padding: 16px 0; font-size: 16px"><span>Reset counter</span><span style="color: var(--muted)">I relapsed (as a button label)</span></div>
+  </div>
+</section>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1600,"height":3200}}'>
+class Component extends DCLogic {
+  buildWall(past, current, cols) {
+    const s = [];
+    past.forEach((n, i) => { for (let k = 0; k < n; k++) s.push(i % 2 ? 'b' : 'a'); });
+    for (let k = 0; k < current; k++) s.push('cur');
+    s.push('today');
+    const rows = [];
+    for (let i = 0; i < s.length; i += cols) {
+      rows.push({ cls: 'course' + (rows.length % 2 ? ' offset' : ''), stones: s.slice(i, i + cols).map((k) => ({ cls: 'stone ' + k })) });
+    }
+    return rows;
+  }
+  renderVals() {
+    return { wall: this.buildWall([], 47, 16) };
+  }
+}
+</script>
+</body>
+</html>

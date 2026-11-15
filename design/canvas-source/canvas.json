@@ -1,0 +1,124 @@
+{
+  "v": 3,
+  "attachments": {},
+  "boards": {
+    "Flow.dc.html": {
+      "h": 1080,
+      "title": "App map & flow",
+      "w": 1920,
+      "x": 1680,
+      "y": 0
+    },
+    "Main.dc.html": {
+      "h": 3200,
+      "title": "Foundations: brand, color, type, components, voice",
+      "w": 1600,
+      "x": 0,
+      "y": 0
+    },
+    "Onboarding.dc.html": {
+      "h": 964,
+      "title": "First launch",
+      "w": 2190,
+      "x": 0,
+      "y": 3600
+    },
+    "Progress.dc.html": {
+      "h": 964,
+      "title": "Progress & milestones",
+      "w": 1330,
+      "x": 1840,
+      "y": 4970
+    },
+    "Settings.dc.html": {
+      "h": 964,
+      "title": "Settings, backup & lock",
+      "w": 1330,
+      "x": 3250,
+      "y": 4970
+    },
+    "Settlement.dc.html": {
+      "h": 1080,
+      "title": "Settlement stages: from Hearth to Parthenon",
+      "w": 2106,
+      "x": 1538,
+      "y": 6340
+    },
+    "Stages.dc.html": {
+      "h": 1080,
+      "title": "Wall stages: from courses to a home",
+      "w": 1458,
+      "x": 0,
+      "y": 6340
+    },
+    "Today.dc.html": {
+      "h": 964,
+      "title": "Today: counter, reset, milestone",
+      "w": 2190,
+      "x": 2270,
+      "y": 3600
+    },
+    "Urges.dc.html": {
+      "h": 964,
+      "title": "Urges & Steady",
+      "w": 1760,
+      "x": 0,
+      "y": 4970
+    }
+  },
+  "createdOnFiles": {
+    "at": "2026-11-15T12:00:00Z",
+    "v": 1
+  },
+  "designSystems": [],
+  "launch": {
+    "view": "canvas"
+  },
+  "notes": {
+    "t1": {
+      "kind": "title1",
+      "maxW": 3600,
+      "text": "Anoiko: foundations & app map",
+      "w": 240,
+      "x": 0,
+      "y": -300
+    },
+    "t2": {
+      "kind": "title1",
+      "maxW": 4460,
+      "text": "Screens: first launch & Today",
+      "w": 240,
+      "x": 0,
+      "y": 3320
+    },
+    "t3": {
+      "kind": "title1",
+      "maxW": 4580,
+      "text": "Screens: urges, progress & settings",
+      "w": 240,
+      "x": 0,
+      "y": 4690
+    },
+    "t4": {
+      "kind": "title1",
+      "maxW": 3644,
+      "text": "The wall grows into a house, then a city",
+      "w": 240,
+      "x": 0,
+      "y": 6060
+    }
+  },
+  "order": [
+    "Main.dc.html",
+    "Flow.dc.html",
+    "Onboarding.dc.html",
+    "Today.dc.html",
+    "Urges.dc.html",
+    "Progress.dc.html",
+    "Settings.dc.html",
+    "Stages.dc.html",
+    "Settlement.dc.html"
+  ],
+  "pages": [],
+  "title": "Anoiko App Design"
+}
