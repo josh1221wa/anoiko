@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Anoiko: the wall by day</title>
+<style>
+  :root {
+    --bg: #10141C; --surface: #19202B; --raised: #222A37; --seam: #2C3443; --text: #ECE7DC; --muted: #8A93A2;
+    --gold: #D2A85A; --gold-text: #D2A85A; --on-gold: #10141C;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 16px/24px Inter, system-ui, sans-serif; }
+  main { max-width: 720px; margin: 0 auto; padding: 32px 24px 64px; display: flex; flex-direction: column; gap: 20px; }
+  h1 { margin: 0; font: 400 28px/36px Literata, Georgia, serif; }
+  p { margin: 0; color: var(--muted); }
+  .label { font: 600 12px/16px Inter, system-ui, sans-serif; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+  .stage { background: var(--surface); border-radius: 20px; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+  svg { width: 100%; max-width: 520px; align-self: center; height: auto; display: block; background: var(--bg); border-radius: 14px; }
+  .readout { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; }
+  .day { font: 300 56px/60px Literata, Georgia, serif; color: var(--text); }
+  .readout .what { color: var(--muted); }
+  .readout .what b { color: var(--text); font-weight: 600; }
+  .controls { display: flex; flex-direction: column; gap: 12px; }
+  input[type=range] { width: 100%; accent-color: var(--gold); height: 32px; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  button, select, input[type=number] {
+    font: 500 14px/1 Inter, system-ui, sans-serif; color: var(--text); background: transparent;
+    border: 1px solid var(--seam); border-radius: 18px; height: 36px; padding: 0 14px; cursor: pointer;
+  }
+  button.on { background: var(--raised); border-color: var(--gold); }
+  input[type=number] { width: 96px; cursor: text; }
+  label.check { display: flex; gap: 8px; align-items: center; color: var(--muted); font-size: 14px; }
+  label.check input { accent-color: var(--gold); width: 18px; height: 18px; }
+  .note { font-size: 13px; line-height: 18px; }
+</style>
+</head>
+<body>
+<main>
+  <div>
+    <p class="label">Anoiko</p>
+    <h1>The wall by day</h1>
+  </div>
+  <p>Drag the slider to see how the wall grows into a house and then a settlement. One clean day lays one stone.</p>
+
+  <div class="stage">
+    <svg id="scene" viewBox="0 0 260 220" role="img" aria-label="The wall"></svg>
+    <div class="readout">
+      <span class="day" id="dayNumber">0</span>
+      <span class="what" id="what"></span>
+    </div>
+  </div>
+
+  <div class="controls">
+    <input id="slider" type="range" min="0" max="4100" step="1" value="0" aria-label="Day">
+    <div class="row">
+      <button id="back" aria-label="One day back">&minus; 1</button>
+      <button id="forward" aria-label="One day forward">+ 1</button>
+      <input id="number" type="number" min="0" max="4100" value="0" aria-label="Day number">
+      <select id="theme" aria-label="Theme">
+        <option value="night">Night</option>
+        <option value="parchment">Parchment</option>
+      </select>
+      <label class="check"><input id="waiting" type="checkbox" checked> Show the spots still to fill</label>
+    </div>
+    <div>
+      <p class="label" style="margin-bottom: 8px">Jump to a milestone</p>
+      <div class="row" id="milestones"></div>
+    </div>
+  </div>
+
+  <p class="note">
+    Generated from the app's own code (the house plan, the settlement scenes and the theme colours), so
+    what you see here is what the app draws. To regenerate after a change:
+    <code>./gradlew :shared:ui:testAndroidHostTest -PupdateDesign=true</code>.
+    Stones fill from the ground up, and the same house is drawn again with smaller stones as the days
+    outgrow it.
+  </p>
+</main>
+
+<script>
+const DATA = /*DATA*/null;
+
+const SVG = "http://www.w3.org/2000/svg";
+const scene = document.getElementById("scene");
+const slider = document.getElementById("slider");
+const number = document.getElementById("number");
+const themeSelect = document.getElementById("theme");
+const waiting = document.getElementById("waiting");
+const dayNumber = document.getElementById("dayNumber");
+const what = document.getElementById("what");
+
+const TONE_ALPHA = [1, 0.75, 0.42];   // own, soft, dim (the app's Tone)
+const HOUSE_KINDS = { W: "wall", A: "arch", K: "keystone", R: "roof", C: "chimney" };
+
+let day = 0;
+let colors = DATA.colors.night;
+
+function el(name, attrs, parent) {
+  const node = document.createElementNS(SVG, name);
+  for (const k in attrs) node.setAttribute(k, attrs[k]);
+  (parent || scene).appendChild(node);
+  return node;
+}
+
+/** A rectangle with separate top and bottom corner radii, as the app draws doorways. */
+function roundedTop(x, y, w, h, rt, rb) {
+  const tl = Math.min(rt, w / 2, h), bl = Math.min(rb, w / 2, h);
+  return `M${x + tl},${y} H${x + w - tl} A${tl},${tl} 0 0 1 ${x + w},${y + tl} V${y + h - bl} A${bl},${bl} 0 0 1 ${x + w - bl},${y + h} H${x + bl} A${bl},${bl} 0 0 1 ${x},${y + h - bl} V${y + tl} A${tl},${tl} 0 0 1 ${x + tl},${y} Z`;
+}
+
+/** The entry of the timeline that covers [d]: [startDay, stage, size or level, details]. */
+function entryFor(d) {
+  let found = DATA.timeline[0];
+  for (const e of DATA.timeline) { if (e[0] <= d) found = e; else break; }
+  return found;
+}
+
+function drawHouse(stage, k, d) {
+  const plan = DATA.plans[stage === "COURSES" ? "COURSES:9" : stage + ":" + k];
+  const stones = stage === "COURSES" ? plan.slots.slice(0, d + 1) : plan.slots;
+  if (plan.glow) {
+    const [x, y, w, h] = plan.glow;
+    el("path", { d: roundedTop(x, y, w, h, 30, 0), fill: colors.gold, "fill-opacity": 0.27 });
+  }
+  stones.forEach((s, i) => {
+    const [x, y, w, h, rot, kind] = s;
+    const attrs = { x, y, width: w, height: h, rx: w * 0.125 };
+    if (rot) attrs.transform = `rotate(${rot} ${x + w / 2} ${y + h / 2})`;
+    if (i < d) {
+      if (kind === "K") attrs.fill = colors.text;
+      else { attrs.fill = colors.gold; if (kind === "R") attrs["fill-opacity"] = 0.8; }
+    } else if (i === d) {
+      Object.assign(attrs, { fill: "none", stroke: colors.gold, "stroke-width": 1.5, "vector-effect": "non-scaling-stroke" });
+    } else {
+      if (!waiting.checked) return;
+      Object.assign(attrs, { fill: "none", stroke: colors.seam, "stroke-width": 1, "vector-effect": "non-scaling-stroke" });
+    }
+    el("rect", attrs);
+  });
+}
+
+function drawSettlement(level, details) {
+  for (const s of DATA.settlement[level]) {
+    const [kind, x, y, w, h, tone, roof, lit] = s;
+    if (kind === "S") {
+      const alpha = tone === 0 && roof ? 0.85 : TONE_ALPHA[tone];
+      el("rect", { x, y, width: w, height: h, rx: 2, fill: colors.gold, "fill-opacity": alpha });
+    } else if (kind === "D") {
+      el("path", { d: roundedTop(x, y, w, h, w / 2, 1), fill: lit ? colors.lit : colors.bg });
+    } else if (kind === "M") {
+      el("ellipse", { cx: x + w / 2, cy: y + h / 2, rx: w / 2, ry: h / 2, fill: colors.muted, "fill-opacity": 0.3 });
+    } else if (kind === "T") {
+      el("ellipse", { cx: x + w / 2, cy: y + h / 2, rx: w / 2, ry: h / 2, fill: colors.dusk, "fill-opacity": 0.55 });
+    } else if (kind === "X") {
+      el("rect", { x, y, width: w, height: h, rx: 2, fill: colors.dusk, "fill-opacity": 0.55 });
+    } else if (kind === "P") {
+      el("rect", { x, y, width: w, height: h, rx: 7, fill: colors.raised });
+    } else if (kind === "H") {
+      el("ellipse", { cx: x + w / 2, cy: y + h / 2, rx: w / 2, ry: h / 2, fill: colors.raised });
+    }
+  }
+  DATA.lamps.slice(0, details).forEach(([x, y]) => el("circle", { cx: x, cy: y, r: 1.8, fill: colors.lit }));
+}
+
+function render() {
+  scene.replaceChildren();
+  const [, stage, param, details] = entryFor(day);
+  el("line", { x1: 0, y1: DATA.scene.ground, x2: DATA.scene.w, y2: DATA.scene.ground, stroke: colors.seam, "stroke-width": 1, "vector-effect": "non-scaling-stroke" });
+  if (stage === "SETTLEMENT") drawSettlement(param, details); else drawHouse(stage, param, day);
+
+  dayNumber.textContent = day;
+  const next = DATA.milestones.find(m => m.days > day);
+  const reached = DATA.milestones.filter(m => m.days <= day).length;
+  const label = DATA.labels[stage].replace("{n}", day);
+  what.innerHTML = `${label}.<br>` + (next
+    ? `Milestones reached: <b>${reached}</b> of ${DATA.milestones.length}. Next: <b>${next.name}</b> at ${next.days} days.`
+    : `All <b>${DATA.milestones.length}</b> milestones reached.`);
+  document.querySelectorAll("#milestones button").forEach(b => b.classList.toggle("on", Number(b.dataset.day) === day));
+}
+
+function setDay(d) {
+  day = Math.max(0, Math.min(DATA.maxDay, Math.round(d) || 0));
+  slider.value = day; number.value = day;
+  render();
+}
+
+function setTheme(name) {
+  colors = DATA.colors[name];
+  const root = document.documentElement.style;
+  const map = { bg: "--bg", surface: "--surface", raised: "--raised", seam: "--seam", text: "--text", muted: "--muted", gold: "--gold", goldText: "--gold-text", onGold: "--on-gold" };
+  for (const k in map) root.setProperty(map[k], colors[k]);
+  render();
+}
+
+slider.max = DATA.maxDay; number.max = DATA.maxDay;
+slider.addEventListener("input", () => setDay(Number(slider.value)));
+number.addEventListener("input", () => setDay(Number(number.value)));
+document.getElementById("back").addEventListener("click", () => setDay(day - 1));
+document.getElementById("forward").addEventListener("click", () => setDay(day + 1));
+themeSelect.addEventListener("change", () => setTheme(themeSelect.value));
+waiting.addEventListener("change", render);
+
+for (const m of DATA.milestones) {
+  const b = document.createElement("button");
+  b.textContent = `${m.name} · ${m.days}`;
+  b.dataset.day = m.days;
+  b.addEventListener("click", () => setDay(m.days));
+  document.getElementById("milestones").appendChild(b);
+}
+
+const prefersLight = window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches;
+themeSelect.value = prefersLight ? "parchment" : "night";
+setTheme(themeSelect.value);
+setDay(Number(new URLSearchParams(location.search).get("day")) || 0);
+</script>
+</body>
+</html>

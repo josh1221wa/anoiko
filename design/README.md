@@ -13,6 +13,8 @@ The written spec lives in [`../CLAUDE.md`](../CLAUDE.md). This folder and CLAUDE
 | `canvas-source/*.dc.html` | The original canvas files (Design Component format). They only render inside the Claude canvas. |
 | `canvas-source/canvas.json` | Board layout, titles and section notes from the canvas. |
 | `build-previews.mjs` | Rebuilds `mockups/` from `canvas-source/`. |
+| [`wall-by-day.html`](wall-by-day.html) | A slider from day 0 to day 4,100 that shows the wall growing into a house and then a settlement. Generated from the app's own code (`House`, `SettlementScene`, `Settlement` and the theme colours), so it always shows what the app draws. Open it in any browser. |
+| `wall-by-day.template.html` | The page it is generated from (layout, styles and the drawing script). Edit this one, never the generated page. |
 
 The pages need an internet connection only to load the Literata and Inter fonts from Google Fonts. Without one, they fall back to system fonts.
 
@@ -40,3 +42,13 @@ The pages need an internet connection only to load the Literata and Inter fonts 
    ```
 
 The pages show each board in its default (Night) theme. To render a board in Parchment, change the `theme` default from `"dark"` to `"light"` in that board's `data-props`, then rebuild.
+
+## Regenerating the wall-by-day page
+
+`wall-by-day.html` is written by a test, `WallPreviewTest`, which runs the app's own wall code for every day. After changing the wall, the house plan, the settlement scenes or the theme colours, the test fails until you regenerate the page:
+
+```bash
+./gradlew :shared:ui:testAndroidHostTest -PupdateDesign=true
+```
+
+Then commit the changed `wall-by-day.html`. Add `?day=95` to the address to open it at a given day.

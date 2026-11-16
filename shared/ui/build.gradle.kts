@@ -36,3 +36,11 @@ kotlin {
         }
     }
 }
+
+// design/wall-by-day.html is generated from the app's own wall code by WallPreviewTest.
+// Regenerate it with: ./gradlew :shared:ui:testAndroidHostTest -PupdateDesign=true
+tasks.withType<Test>().configureEach {
+    systemProperty("anoiko.designDir", rootProject.file("design").absolutePath)
+    providers.gradleProperty("updateDesign").orNull?.let { systemProperty("anoiko.updateDesign", it) }
+    inputs.files(rootProject.file("design/wall-by-day.template.html"), rootProject.file("design/wall-by-day.html"))
+}
