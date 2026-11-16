@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ModalBottomSheet
@@ -42,6 +41,7 @@ import app.anoiko.ui.components.AnoikoMark
 import app.anoiko.ui.components.PrimaryButton
 import app.anoiko.ui.components.QuietButton
 import app.anoiko.ui.components.StoneWall
+import app.anoiko.ui.components.tabContentInsets
 import app.anoiko.ui.theme.Anoiko
 
 /** What the Today screen shows. Built from the core's StreakSummary by the app. */
@@ -57,19 +57,20 @@ data class TodayUiState(
 )
 
 /**
- * Today: the counter, the wall, best streak and the next milestone, plus the quiet reset.
- * Still to come from the design: "I feel an urge" (Steady), the bottom tabs and Settings.
+ * Today: the counter, the wall, best streak and the next milestone, "I feel an urge" and the
+ * quiet reset. Sits above the bottom tabs. Still to come from the design: Settings.
  */
 @Composable
 fun TodayScreen(
     state: TodayUiState,
+    onUrge: () -> Unit,
     onReset: () -> Unit,
     onUndoReset: () -> Unit,
 ) {
     var confirmingReset by rememberSaveable { mutableStateOf(false) }
 
     Box(Modifier.fillMaxSize().background(Anoiko.colors.background)) {
-        Column(Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 24.dp)) {
+        Column(Modifier.fillMaxSize().tabContentInsets().padding(horizontal = 24.dp)) {
             Row(
                 Modifier.fillMaxWidth().height(64.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -111,15 +112,16 @@ fun TodayScreen(
             }
 
             Spacer(Modifier.weight(1f))
+            PrimaryButton("I feel an urge", onUrge)
             QuietButton("Reset counter", onClick = { confirmingReset = true }, modifier = Modifier.align(Alignment.CenterHorizontally))
-            Spacer(Modifier.height(16.dp))
+            Spacer(Modifier.height(8.dp))
         }
 
         AnimatedVisibility(
             visible = state.canUndoReset,
             enter = fadeIn(),
             exit = fadeOut(),
-            modifier = Modifier.align(Alignment.BottomCenter).safeDrawingPadding().padding(16.dp),
+            modifier = Modifier.align(Alignment.BottomCenter).padding(16.dp),
         ) {
             UndoBar(onUndo = onUndoReset)
         }
