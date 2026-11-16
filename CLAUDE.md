@@ -26,7 +26,7 @@ A habit-recovery streak app. It counts how long a user has stayed clean from a b
 3. **Milestones:** 19 named levels, from First stone (day 1) to Parthenon (day 3,650). See Design below.
 4. **Progress calendar:** a month view of held and relapsed days.
 5. **Urge log + panic button:** an optional log of urges (strength, triggers, outcome), plus the Steady screen for riding out an urge.
-6. **App lock:** fingerprint or PIN. When it's on, the recent-apps preview is also hidden.
+6. **App lock:** the phone's own fingerprint, face or screen lock (PIN, pattern or password), asked each time the app opens (decided 2026-11-16). Anoiko stores no PIN or secret of its own, and the prompt never mentions the habit. When it's on, the recent-apps preview is also hidden. It can only be turned on when the phone has a screen lock set up.
 7. **Backup:** encrypted export/import file (follows from the local-only decision).
 
 **Not in v1:** journal, reminders/notifications, a multiple-habit UI, sync, accounts. Don't build them unless the user asks.
@@ -83,8 +83,8 @@ Full mockups live in [`design/`](design/README.md): foundations, app map, every 
 
 - **Onboarding (3 steps after Welcome):**
   - **Habit:** pick from a preset list, or "Something else" with a name of up to 40 characters. The choice only tunes the suggested triggers and is never shown elsewhere. The streak can't be renamed anywhere, and Today always says "My streak".
-  - **Reasons:** tap up to 3 preset chips, or "Write your own". Skippable.
-  - **Privacy:** a single app-lock switch.
+  - **Reasons:** tap up to 3 preset chips, or "Write your own" (one, up to 60 characters). Skippable.
+  - **Privacy:** a single app-lock switch (off and explained when the phone has no screen lock). Welcome also offers "Restore from a backup file".
 
 - **Themes:** follows the phone's light/dark setting. *Night* (dark, signature look): ink `#10141C`, slate `#19202B`, raised `#222A37`, seam `#2C3443`, parchment text `#ECE7DC`, fog `#8A93A2`, lamp gold `#D2A85A`, dusk `#6E8FA3`, stones `#3A4353` / `#4A5465`. *Parchment* (light): `#F3EEE4` / `#FBF8F2` / `#EAE3D5` / `#DDD3C1`, ink text `#161B24`, pebble `#5E6675`, gold `#C99A45`, gold text `#8C6420`, dusk `#3F6479`, stones `#C9BEA9` / `#B3A68E`. Gold is the only accent. **No red anywhere**; a reset is not an error.
 - **Type:** Literata (counter, headings; supports Greek) + Inter (UI; tabular figures for time). Both OFL, bundled in the app.
@@ -93,7 +93,8 @@ Full mockups live in [`design/`](design/README.md): foundations, app map, every 
 - **Navigation:** three bottom tabs (Today · Urges · Progress), with Settings behind an icon on Today. "I feel an urge" is the primary action on Today; "Reset counter" is a quiet button that opens a confirm sheet, with Undo for 10 s afterwards.
 - **Progress tab:** current and best streak, a month calendar, then the milestone list. In the calendar, days are held (gold), relapsed (dusk outline) or today (gold outline), with future days dimmed. Users swipe or tap the arrows to move between months. Tapping a day shows its place in the streak or the relapse, plus any urges logged. The calendar is driven by resets only, so it works even if no urges are logged.
 - **Urges tab:** patterns by time of day and trigger, plus recent entries. It has a gentle empty state ("No urges logged yet"), and logging is always optional.
-- **Settings:** App lock, Theme, Edit start or reset times, Your reasons, Export / Import backup, Delete everything, and About (open source, version).
+- **Settings:** App lock, Theme (follow system, Parchment or Night), Edit start or reset times (a time can move but not pass its neighbours), Your reasons, Export / Import backup (passphrase of at least 8 characters; restore can Merge or Replace), Delete everything (erases the log and every setting), and About (open source, version).
+- **Reset sheet:** asks "When did it happen?" (just now, earlier today, or a picked date and time, never before the current streak began or in the future), with an optional "Log what led to it". Milestone cards show once per streak, so reaching a level again after a reset shows its card again.
 - **Steady (panic) screen:** always uses Night. It has breathing (4 in · 4 hold · 6 out), the user's own reasons and a 10-minute ride-it-out timer. "It passed" opens Log an urge, and "Close" just leaves.
 - **Log an urge:** strength 1–5 (starts at 3), trigger chips ("Other" adds a text field of up to 40 characters), outcome held or relapsed, and an optional note of up to 140 characters. Saving "I relapsed" restarts the counter straight away (it writes a linked `Relapsed` event, with no confirm sheet) and shows the same Undo bar as Reset, which takes back both events (decided 2026-11-16).
 - **Time display:** days + hours + minutes; no ticking seconds.
@@ -112,3 +113,5 @@ Full mockups live in [`design/`](design/README.md): foundations, app map, every 
 
 - [ ] Before launch, check the name "Anoiko" with EUIPO, BOIP (Benelux), Google Play and the domains (anoiko.app / getanoiko.com)
 - [ ] Write a privacy policy (Google Play requires one even when no data is collected)
+- [ ] Bundle Literata and Inter (both OFL) in the app. Until then the UI uses the system serif and sans-serif, which don't change how anything works
+- [ ] Review the English wording of the milestone cards and the other new screens before launch, and move all text into translations when other languages start
