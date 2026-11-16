@@ -8,7 +8,24 @@ Anoiko is a calm, private streak counter for people rebuilding after a habit, su
 - **Non-shaming:** a relapse brings the wall down and you build again. Your best streak stays on record.
 - **Open source and free forever.**
 
-**Status:** design phase. Android first. See [`design/`](design/README.md) for the mockups and [`CLAUDE.md`](CLAUDE.md) for the full product and design spec.
+**Status:** early development, Android first. See [`design/`](design/README.md) for the mockups, [`spec/`](spec/data-model.md) for the data and backup formats, and [`CLAUDE.md`](CLAUDE.md) for the full product and design spec.
+
+## Building
+
+Built with Kotlin Multiplatform and Compose Multiplatform. You need JDK 17+ and the Android SDK; installing [Android Studio](https://developer.android.com/studio) gives you both. Open the project folder in Android Studio, or use the command line:
+
+```bash
+./gradlew :shared:core:testAndroidHostTest :apps:android:testDebugUnitTest
+./gradlew :apps:android:assembleDebug
+```
+
+| Folder | What it is |
+|---|---|
+| `shared/core` | Rules shared by every platform: the event log, streak math, milestones, calendar, encrypted backup |
+| `shared/ui` | Shared Compose UI: theme, the stone wall, screens |
+| `apps/android` | The Android app |
+| `spec/` | The platform-neutral contract and the test cases every platform must pass |
+| `design/` | Design mockups |
 
 ## License
 

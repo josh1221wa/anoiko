@@ -51,7 +51,7 @@ The goals are a consistent feel on every platform, native performance and long-t
 | Apple Watch | SwiftUI | Shared core, used from Swift as a compiled library |
 | Web (last) | Compose Multiplatform for Web, or a small TypeScript UI (decide then; Compose for Web was still maturing) | Shared core compiled for the web |
 
-- **Shared core (`shared/`):** streak and time math (kotlinx-datetime, correct across time zones and DST), milestones and wall rules, local storage (Room for KMP or SQLDelight; pick when scaffolding), and the encrypted backup format. That's Argon2id key derivation (an Argon2 library) + AES-256-GCM (built into every platform), defined byte-for-byte in [`spec/backup-format.md`](spec/backup-format.md), so a backup made on one platform opens on any other.
+- **Shared core (`shared/`):** streak and time math (kotlinx-datetime, correct across time zones and DST), milestones and wall rules, local storage (an append-only JSON Lines file behind the `EventStore` interface; it can be swapped for a database later if needed), and the encrypted backup format. That's Argon2id key derivation (Bouncy Castle on Android) + AES-256-GCM (built into every platform), defined byte-for-byte in [`spec/backup-format.md`](spec/backup-format.md), so a backup made on one platform opens on any other.
 - **Data model: an append-only event log** (decided 2026-11-16). Store what happened (`StreakStarted`, `Relapsed`, `UrgeLogged`, `ReasonsSet`, `EventRetracted`, …), never derived numbers. Current streak, best streak, calendar and milestones are always computed from the log, and corrections are new events. The full contract is in [`spec/data-model.md`](spec/data-model.md), the milestone list in [`spec/milestones.json`](spec/milestones.json) and the shared cases in [`spec/test-vectors/`](spec/test-vectors/). Every platform's core must pass them.
 - **Platform-specific layers stay thin:** biometrics, haptics, the system share sheet and file picker, and app lifecycle (e.g. hiding the recent-apps preview).
 - **Build order:** shared core + Android → Wear OS → iOS → Apple Watch → web.
@@ -61,11 +61,20 @@ The goals are a consistent feel on every platform, native performance and long-t
   ```
   spec/        data-model.md, backup-format.md, milestones.json, test-vectors/, tools/ (exist); design tokens (to come)
   design/      mockups (exists)
-  shared/      Kotlin Multiplatform core
-  apps/        android/, wear/, ios/, watch/, web/
+  shared/core  Kotlin Multiplatform core: event log, derivation, backup (exists)
+  shared/ui    Compose Multiplatform UI: theme, wall, screens (exists)
+  apps/        android/ (exists); wear/, ios/, watch/, web/ later
   ```
 
   Tag releases per platform, e.g. `android/v1.0.0`. CI runs one workflow per app, triggered only when that app's folder (or `shared/` or `spec/`) changes.
+- **Toolchain** (as of 2026-11-16): Gradle 9.6, Android Gradle Plugin 9.5 (built-in Kotlin, so no `kotlin-android` plugin), Kotlin 2.4, Compose Multiplatform 1.12, compileSdk/targetSdk 37, minSdk 26. Shared modules use `com.android.kotlin.multiplatform.library` with `kotlin { android { … } }`, and host tests live in `src/androidHostTest`. Time uses the standard library's `kotlin.time.Instant`/`Clock`; kotlinx-datetime only provides time zones and dates.
+- **Building and testing** (needs a JDK 17+ and the Android SDK; Android Studio's bundled JDK works: set `JAVA_HOME` to its `jbr` folder):
+  - All core tests, including the shared `spec/test-vectors`: `./gradlew :shared:core:testAndroidHostTest`
+  - Android app tests: `./gradlew :apps:android:testDebugUnitTest`
+  - Debug APK: `./gradlew :apps:android:assembleDebug`
+  - Dependency versions all live in `gradle/libs.versions.toml`.
+  - Every new rule in the core gets a test; changes to streak math or the backup format also need new cases in `spec/test-vectors/`.
+- **Android privacy settings:** the app has no `INTERNET` permission, and Android's own cloud backup and device-transfer are disabled (`allowBackup="false"` plus `data_extraction_rules.xml`). Keep it that way.
 - **iOS constraints:** building, signing and the Simulator require macOS. The plan is GitHub Actions macOS runners (free for public repos) to build and upload to TestFlight. There's no iPhone available, so test on the Simulator through a cloud Mac, with TestFlight testers and a device lab before launch. Publishing needs an Apple Developer Program membership. Development of the shared core and UI happens on Windows.
 
 ## Design (first draft, 2026-11-15)
