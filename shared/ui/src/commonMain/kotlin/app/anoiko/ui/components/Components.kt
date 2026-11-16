@@ -4,6 +4,9 @@ package app.anoiko.ui.components
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
@@ -25,7 +28,7 @@ import app.anoiko.ui.theme.Anoiko
 
 /** Gold pill button, the one primary action on a screen. */
 @Composable
-fun PrimaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
+fun PrimaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, icon: Icon? = null) {
     Button(
         onClick = onClick,
         enabled = enabled,
@@ -39,6 +42,10 @@ fun PrimaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifi
         ),
         contentPadding = PaddingValues(horizontal = 24.dp),
     ) {
+        if (icon != null) {
+            LineIcon(icon, LocalContentColor.current)
+            Spacer(Modifier.width(8.dp))
+        }
         Text(text, fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
     }
 }

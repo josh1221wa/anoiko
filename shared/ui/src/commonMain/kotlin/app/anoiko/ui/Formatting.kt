@@ -55,6 +55,9 @@ internal object Formatting {
         return "${weekdayShort(local.date.dayOfWeek)} ${local.date.day} ${monthName(local.date.month.number).take(3)} ${local.date.year}, $time"
     }
 
+    /** The Log an urge caption: "Tonight, 23:40", "Yesterday, 08:05", "Sat, 22:15". */
+    fun urgeCaption(at: Instant, now: Instant, zone: TimeZone): String = whenText(at, now, zone).replace(" · ", ", ")
+
     /** "Tonight · 23:40", "Yesterday · 08:05", "Sat · 22:15", "12 Sep · 13:05". */
     fun whenText(at: Instant, now: Instant, zone: TimeZone): String {
         val local = at.toLocalDateTime(zone)

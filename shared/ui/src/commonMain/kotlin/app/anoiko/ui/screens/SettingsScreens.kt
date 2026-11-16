@@ -37,6 +37,7 @@ import app.anoiko.ui.MarkerRowUi
 import app.anoiko.ui.ReasonSelection
 import app.anoiko.ui.SettingsUiState
 import app.anoiko.ui.components.DateTimePickerDialog
+import app.anoiko.ui.components.Icon
 import app.anoiko.ui.components.PrimaryButton
 import app.anoiko.ui.components.ReasonsPicker
 import app.anoiko.ui.components.RowDivider
@@ -96,14 +97,14 @@ fun SettingsScreen(
                 SettingsRow("Your reasons", value = if (reasonsCount > 0) reasonsCount.toString() else null, onClick = onEditReasons)
             }
             SettingsGroup("Your data") {
-                SettingsRow("Export encrypted backup", onClick = onExport)
+                SettingsRow("Export encrypted backup", leading = Icon.DOWNLOAD, onClick = onExport)
                 RowDivider()
-                SettingsRow("Import a backup", onClick = onImport)
+                SettingsRow("Import a backup", leading = Icon.UPLOAD, onClick = onImport)
                 RowDivider()
-                SettingsRow("Delete everything", detail = "Erases all data from this phone.", onClick = { confirmingDelete = true })
+                SettingsRow("Delete everything", leading = Icon.TRASH, onClick = { confirmingDelete = true })
             }
             SettingsGroup("About") {
-                SettingsRow("Open source, free forever", detail = "Version $versionName", onClick = { showingAbout = true })
+                SettingsRow("Open source, free forever", detail = "View the code · version $versionName", leading = Icon.CODE, onClick = { showingAbout = true })
             }
         }
     }

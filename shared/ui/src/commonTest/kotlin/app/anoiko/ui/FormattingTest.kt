@@ -67,6 +67,13 @@ class FormattingTest {
     }
 
     @Test
+    fun theUrgeCaptionUsesACommaLikeTheMockup() {
+        assertEquals("Tonight, 23:40", Formatting.urgeCaption(Timestamps.parse("2026-11-16T23:40:00.000Z"), now, utc))
+        assertEquals("Yesterday, 22:15", Formatting.urgeCaption(Timestamps.parse("2026-11-15T22:15:00.000Z"), now, utc))
+        assertEquals("Sat, 22:15", Formatting.urgeCaption(Timestamps.parse("2026-11-14T22:15:00.000Z"), now, utc))
+    }
+
+    @Test
     fun whenUsesTheLocalDayNotUtc() {
         // 23:30 UTC on the 15th is already the 16th in Amsterdam, so it is today there.
         assertEquals("Today · 00:30", whenText("2026-11-15T23:30:00.000Z", TimeZone.of("Europe/Amsterdam")))

@@ -104,6 +104,20 @@ class AnoikoViewModelTest {
     // ---- Start-up and onboarding ---------------------------------------------------------
 
     @Test
+    fun theFirstStoneCountsDownInHoursRightAfterTheStreakStarts() = runTest(dispatcher) {
+        val vm = startedViewModel()
+        assertEquals(24, vm.today().hoursToNext)
+        advance(5.hours)
+        vm.refreshClock()
+        advanceUntilIdle()
+        assertEquals(19, vm.today().hoursToNext)
+        advance(1.days)
+        vm.refreshClock()
+        advanceUntilIdle()
+        assertEquals(null, vm.today().hoursToNext)
+    }
+
+    @Test
     fun newUserSeesOnboarding() = runTest(dispatcher) {
         val vm = viewModel()
         assertEquals(AppState.Loading, vm.state.value)

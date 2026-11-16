@@ -28,6 +28,10 @@ data class AnoikoColors(
     val goldText: Color,
     val onGold: Color,
     val dusk: Color,
+    /** A lit doorway: a pale gold. */
+    val lit: Color,
+    /** The dim layer behind sheets and dialogs. */
+    val scrim: Color,
     val stoneA: Color,
     val stoneB: Color,
 )
@@ -43,6 +47,8 @@ val Night = AnoikoColors(
     goldText = Color(0xFFD2A85A),
     onGold = Color(0xFF10141C),
     dusk = Color(0xFF6E8FA3),
+    lit = Color(0xFFF3E2B8),
+    scrim = Color(0xA805070A),
     stoneA = Color(0xFF3A4353),
     stoneB = Color(0xFF4A5465),
 )
@@ -58,6 +64,8 @@ val Parchment = AnoikoColors(
     goldText = Color(0xFF8C6420),
     onGold = Color(0xFF161B24),
     dusk = Color(0xFF3F6479),
+    lit = Color(0xFFFFF4D6),
+    scrim = Color(0x6B161B24),
     stoneA = Color(0xFFC9BEA9),
     stoneB = Color(0xFFB3A68E),
 )
@@ -80,9 +88,9 @@ private val DisplayFamily = FontFamily.Serif
 private val UiFamily = FontFamily.SansSerif
 
 val DefaultType = AnoikoType(
-    counter = TextStyle(fontFamily = DisplayFamily, fontWeight = FontWeight.Light, fontSize = 104.sp, lineHeight = 108.sp),
+    counter = TextStyle(fontFamily = DisplayFamily, fontWeight = FontWeight.Light, fontSize = 104.sp, lineHeight = 109.sp, letterSpacing = (-3.1).sp),
     display = TextStyle(fontFamily = DisplayFamily, fontWeight = FontWeight.Normal, fontSize = 30.sp, lineHeight = 36.sp),
-    title = TextStyle(fontFamily = DisplayFamily, fontWeight = FontWeight.Normal, fontSize = 22.sp, lineHeight = 28.sp),
+    title = TextStyle(fontFamily = DisplayFamily, fontWeight = FontWeight.Medium, fontSize = 22.sp, lineHeight = 28.sp),
     body = TextStyle(fontFamily = UiFamily, fontSize = 16.sp, lineHeight = 24.sp),
     label = TextStyle(fontFamily = UiFamily, fontWeight = FontWeight.SemiBold, fontSize = 12.sp, lineHeight = 16.sp, letterSpacing = 0.7.sp),
     numbers = TextStyle(fontFamily = UiFamily, fontWeight = FontWeight.Medium, fontSize = 16.sp, lineHeight = 24.sp, fontFeatureSettings = "tnum"),

@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
@@ -38,6 +39,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -51,6 +54,8 @@ import app.anoiko.ui.ReasonSelection
 import app.anoiko.ui.components.AnoikoMark
 import app.anoiko.ui.components.ChoiceChip
 import app.anoiko.ui.components.DateTimePickerDialog
+import app.anoiko.ui.components.FieldBox
+import app.anoiko.ui.components.LineIcon
 import app.anoiko.ui.components.Icon
 import app.anoiko.ui.components.IconAction
 import app.anoiko.ui.components.PrimaryButton
@@ -160,12 +165,17 @@ fun WelcomeScreen(onBegin: () -> Unit, onRestore: () -> Unit) {
     }
 }
 
-/** The frame every step after Welcome shares: a back arrow, a scrolling body and a bottom area. */
+/** The frame every step after Welcome shares: a back arrow and step dots on top, a scrolling body and a bottom area. */
 @Composable
-private fun StepFrame(onBack: () -> Unit, body: @Composable () -> Unit, bottom: @Composable ColumnScope.() -> Unit) {
+private fun StepFrame(step: Int, onBack: () -> Unit, body: @Composable () -> Unit, bottom: @Composable ColumnScope.() -> Unit) {
     Column(Modifier.fillMaxSize().background(Anoiko.colors.background).safeDrawingPadding()) {
-        Box(Modifier.padding(start = 8.dp).height(56.dp), contentAlignment = Alignment.CenterStart) {
-            IconAction(Icon.CHEVRON_LEFT, "Back", onBack)
+        Row(
+            Modifier.fillMaxWidth().height(64.dp).padding(start = 8.dp, end = 28.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            IconAction(Icon.ARROW_LEFT, "Back", onBack)
+            Spacer(Modifier.weight(1f))
+            StepDots(step)
         }
         Column(
             Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 24.dp),
@@ -205,6 +215,7 @@ fun HabitScreen(
     val zone = TimeZone.currentSystemDefault()
 
     StepFrame(
+        step = 1,
         onBack = onBack,
         body = {
             Text("What are you rebuilding from?", style = Anoiko.type.display, color = Anoiko.colors.text)
@@ -233,18 +244,10 @@ fun HabitScreen(
                     }
                 }
                 if (kind == HabitKind.OTHER) {
-                    OutlinedTextField(
+                    FieldBox(
                         value = label,
-                        onValueChange = { onLabel(it.take(Vocabulary.HABIT_LABEL_MAX)) },
-                        modifier = Modifier.fillMaxWidth(),
-                        singleLine = true,
-                        placeholder = { Text("Name it in your own words") },
-                        shape = RoundedCornerShape(14.dp),
-                        colors = OutlinedTextFieldDefaults.colors(
-                            focusedBorderColor = Anoiko.colors.gold,
-                            unfocusedBorderColor = Anoiko.colors.seam,
-                            cursorColor = Anoiko.colors.gold,
-                        ),
+                        onChange = { onLabel(it.take(Vocabulary.HABIT_LABEL_MAX)) },
+                        placeholder = "Name it in your own words",
                     )
                 }
             }
@@ -292,6 +295,7 @@ private fun ReasonsScreen(
     onSkip: () -> Unit,
 ) {
     StepFrame(
+        step = 2,
         onBack = onBack,
         body = {
             Text("Why are you rebuilding?", style = Anoiko.type.display, color = Anoiko.colors.text)
@@ -300,12 +304,7 @@ private fun ReasonsScreen(
                 style = Anoiko.type.body,
                 color = Anoiko.colors.muted,
             )
-            ReasonsPicker(selection, onChange)
-            Text(
-                "Change them any time in Settings.",
-                style = Anoiko.type.body.copy(fontSize = 13.sp, lineHeight = 18.sp),
-                color = Anoiko.colors.muted,
-            )
+            ReasonsPicker(selection, onChange, countSuffix = " · change them any time in Settings.")
         },
         bottom = {
             PrimaryButton("Continue", onContinue, enabled = selection.toReasons().isNotEmpty())
@@ -323,26 +322,32 @@ private fun PrivacyScreen(
     onFinish: () -> Unit,
 ) {
     StepFrame(
+        step = 3,
         onBack = onBack,
         body = {
             Text("Everything stays on this phone.", style = Anoiko.type.display, color = Anoiko.colors.text)
-            Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 listOf(
-                    "No account and no sign-up.",
-                    "No servers, analytics or ads. The app never goes online.",
-                    "Back up to an encrypted file that only your passphrase opens.",
-                ).forEach { Text(it, style = Anoiko.type.body, color = Anoiko.colors.muted) }
+                    Icon.SHIELD to "No account and no sign-up.",
+                    Icon.OFFLINE to "No servers, analytics or ads. The app never goes online.",
+                    Icon.DOWNLOAD to "Back up to an encrypted file that only your passphrase opens.",
+                ).forEach { (icon, text) ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.Top) {
+                        LineIcon(icon, Anoiko.colors.goldText)
+                        Text(text, style = Anoiko.type.body, color = Anoiko.colors.text)
+                    }
+                }
             }
             Row(
                 Modifier
                     .fillMaxWidth()
-                    .background(Anoiko.colors.surface, RoundedCornerShape(18.dp))
-                    .padding(horizontal = 18.dp, vertical = 14.dp),
+                    .background(Anoiko.colors.surface, RoundedCornerShape(20.dp))
+                    .padding(horizontal = 16.dp, vertical = 14.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text("Lock with fingerprint or PIN", style = Anoiko.type.body.copy(fontWeight = FontWeight.Medium), color = Anoiko.colors.text)
+                    Text("Lock with fingerprint or PIN", style = Anoiko.type.body.copy(lineHeight = 22.sp), color = Anoiko.colors.text)
                     Text(
                         if (lockAvailable) "Asked each time the app opens. Also hides the preview in recent apps."
                         else "Set a screen lock or fingerprint in your phone's settings first, then turn this on from Settings.",
@@ -366,4 +371,14 @@ private fun PrivacyScreen(
         },
         bottom = { PrimaryButton("Lay the first stone", onFinish) },
     )
+}
+
+/** Three small bars: the steps so far in gold, the rest in seam colour. */
+@Composable
+private fun StepDots(step: Int) {
+    Row(Modifier.semantics { contentDescription = "Step $step of 3" }, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        repeat(3) { i ->
+            Box(Modifier.size(width = 20.dp, height = 4.dp).background(if (i < step) Anoiko.colors.gold else Anoiko.colors.seam, RoundedCornerShape(2.dp)))
+        }
+    }
 }

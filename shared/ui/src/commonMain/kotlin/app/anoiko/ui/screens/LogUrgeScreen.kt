@@ -28,6 +28,7 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -39,11 +40,21 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withStyle
+import kotlinx.datetime.TimeZone
+import kotlin.time.Clock
+import kotlin.time.Instant
 import app.anoiko.core.UrgeOutcome
 import app.anoiko.core.Vocabulary
 import app.anoiko.ui.Labels
 import app.anoiko.ui.UrgeDraft
+import app.anoiko.ui.Formatting
 import app.anoiko.ui.components.ChoiceChip
+import app.anoiko.ui.components.DateTimePickerDialog
+import app.anoiko.ui.components.FieldBox
 import app.anoiko.ui.components.Icon
 import app.anoiko.ui.components.IconAction
 import app.anoiko.ui.components.PrimaryButton
@@ -51,13 +62,22 @@ import app.anoiko.ui.components.SectionLabel
 import app.anoiko.ui.theme.Anoiko
 
 /**
- * Log an urge: strength, what was going on, what happened, and an optional note. Reached from
- * the Steady screen's "It passed" or the + on the Urges tab. Saving "I relapsed" also restarts
- * the counter; the app offers Undo afterwards.
+ * Log an urge: when, strength, what was going on, what happened, and an optional note. Reached from
+ * the Steady screen's "It passed" or the + on the Urges tab. Saving "I relapsed" opens
+ * the reset sheet ("Begin a new course"), as in the mockup. The time can be changed.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun LogUrgeScreen(onSave: (UrgeDraft) -> Unit, onClose: () -> Unit, initiallyRelapsed: Boolean = false) {
+fun LogUrgeScreen(
+    streakStartedAt: Instant,
+    onSave: (UrgeDraft) -> Unit,
+    onClose: () -> Unit,
+    initiallyRelapsed: Boolean = false,
+) {
+    var atMillis by rememberSaveable { mutableLongStateOf(-1L) } // -1 = now
+    var changing by rememberSaveable { mutableStateOf(false) }
+    val zone = TimeZone.currentSystemDefault()
+    val chosenAt = atMillis.takeIf { it >= 0 }?.let { Instant.fromEpochMilliseconds(it) }
     var strength by rememberSaveable { mutableIntStateOf(3) }
     var picked by rememberSaveable { mutableStateOf("") } // trigger ids, comma-separated
     var custom by rememberSaveable { mutableStateOf("") }
@@ -80,6 +100,19 @@ fun LogUrgeScreen(onSave: (UrgeDraft) -> Unit, onClose: () -> Unit, initiallyRel
             Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(24.dp),
         ) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
+                val now = Clock.System.now()
+                Text(
+                    buildAnnotatedString {
+                        append(Formatting.urgeCaption(chosenAt ?: now, now, zone))
+                        append(" · ")
+                        withStyle(SpanStyle(color = Anoiko.colors.goldText)) { append("Change") }
+                    },
+                    style = Anoiko.type.body.copy(fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.Medium),
+                    color = Anoiko.colors.muted,
+                    modifier = Modifier.clickable(role = Role.Button) { changing = true }.padding(vertical = 8.dp),
+                )
+            }
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 SectionLabel("How strong?")
                 Row(Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -120,6 +153,7 @@ fun LogUrgeScreen(onSave: (UrgeDraft) -> Unit, onClose: () -> Unit, initiallyRel
                             text = Labels.trigger(id),
                             on = id in triggers,
                             onToggle = { on -> picked = (if (on) triggers + id else triggers - id).joinToString(",") },
+                            leading = if (id == "other") Icon.PLUS else null,
                         )
                     }
                 }
@@ -132,7 +166,7 @@ fun LogUrgeScreen(onSave: (UrgeDraft) -> Unit, onClose: () -> Unit, initiallyRel
                 SectionLabel("What happened?")
                 Row(Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     OutcomeCard("I held steady", "The counter keeps going", on = !relapsed, onClick = { relapsed = false }, Modifier.weight(1f))
-                    OutcomeCard("I relapsed", "The counter begins again", on = relapsed, onClick = { relapsed = true }, Modifier.weight(1f))
+                    OutcomeCard("I relapsed", "Opens “Begin a new course”", on = relapsed, onClick = { relapsed = true }, Modifier.weight(1f))
                 }
             }
 
@@ -153,11 +187,24 @@ fun LogUrgeScreen(onSave: (UrgeDraft) -> Unit, onClose: () -> Unit, initiallyRel
                             customTrigger = custom.trim().takeIf { hasOther && it.isNotEmpty() },
                             outcome = if (relapsed) UrgeOutcome.RELAPSED else UrgeOutcome.HELD,
                             note = note.trim().takeIf { it.isNotEmpty() },
+                            at = chosenAt,
                         ),
                     )
                 },
             )
         }
+
+    if (changing) {
+        val now = Clock.System.now()
+        DateTimePickerDialog(
+            initial = chosenAt ?: now,
+            min = if (relapsed) streakStartedAt else null, // a relapse cannot come before the streak began
+            max = now,
+            timeOnly = false,
+            onConfirm = { atMillis = it.toEpochMilliseconds(); changing = false },
+            onDismiss = { changing = false },
+        )
+    }
     }
 }
 
@@ -181,20 +228,5 @@ private fun OutcomeCard(title: String, caption: String, on: Boolean, onClick: ()
 
 @Composable
 private fun FormField(value: String, onChange: (String) -> Unit, placeholder: String, singleLine: Boolean) {
-    OutlinedTextField(
-        value = value,
-        onValueChange = onChange,
-        modifier = Modifier.fillMaxWidth(),
-        singleLine = singleLine,
-        maxLines = if (singleLine) 1 else 3,
-        placeholder = { Text(placeholder) },
-        shape = RoundedCornerShape(14.dp),
-        colors = OutlinedTextFieldDefaults.colors(
-            focusedBorderColor = Anoiko.colors.gold,
-            unfocusedBorderColor = Anoiko.colors.seam,
-            cursorColor = Anoiko.colors.gold,
-            focusedContainerColor = Anoiko.colors.surface,
-            unfocusedContainerColor = Anoiko.colors.surface,
-        ),
-    )
+    FieldBox(value, onChange, placeholder = placeholder, singleLine = singleLine, maxLines = 3)
 }

@@ -14,6 +14,8 @@ data class UrgeDraft(
     val customTrigger: String?,
     val outcome: UrgeOutcome,
     val note: String?,
+    /** When it happened (the "Change" link); null means now. */
+    val at: Instant? = null,
 )
 
 data class UrgeRowUi(val whenText: String, val detail: String, val held: Boolean)

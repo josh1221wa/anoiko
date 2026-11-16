@@ -2,11 +2,20 @@
 package app.anoiko.ui.screens
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Spacer
+
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
@@ -38,6 +47,8 @@ import app.anoiko.core.backup.PassphraseProblem
 import app.anoiko.ui.PassphraseHint
 import app.anoiko.ui.components.AnoikoMark
 import app.anoiko.ui.components.AnoikoTextField
+import app.anoiko.ui.components.Icon
+import app.anoiko.ui.components.LineIcon
 import app.anoiko.ui.components.PrimaryButton
 import app.anoiko.ui.components.QuietButton
 import app.anoiko.ui.components.ScreenHeader
@@ -84,11 +95,20 @@ fun ExportScreen(
             if (tried && problem == PassphraseProblem.MISMATCH) {
                 Text("The two passphrases don't match.", style = Anoiko.type.body.copy(fontSize = 14.sp), color = Anoiko.colors.goldText)
             }
-            Text(
-                "If you forget this passphrase, nobody can open the file, including the people who make Anoiko. There is no reset.",
-                style = Anoiko.type.body.copy(fontSize = 14.sp, lineHeight = 20.sp),
-                color = Anoiko.colors.text,
-            )
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .border(1.dp, Anoiko.colors.gold, RoundedCornerShape(16.dp))
+                    .padding(horizontal = 16.dp, vertical = 14.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                LineIcon(Icon.LOCK, Anoiko.colors.goldText)
+                Text(
+                    "If you forget this passphrase, nobody can open the file, including the people who make Anoiko. There is no reset.",
+                    style = Anoiko.type.body.copy(fontSize = 14.sp, lineHeight = 20.sp),
+                    color = Anoiko.colors.text,
+                )
+            }
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 SectionLabel("In the file")
                 Text(
@@ -231,23 +251,37 @@ private fun ModeRow(title: String, detail: String, selected: Boolean, onClick: (
     }
 }
 
-/** Shown while the app is locked. It says nothing about the habit. */
+/**
+ * Shown while the app is locked (mockup 17). It says nothing about the habit: the mark, the name, a
+ * round fingerprint button and a way in with the phone's PIN.
+ */
 @Composable
 fun LockScreen(message: String?, onUnlock: () -> Unit) {
     Column(
-        Modifier.fillMaxSize().background(Anoiko.colors.background).safeDrawingPadding().padding(24.dp),
+        Modifier.fillMaxSize().background(Anoiko.colors.background).safeDrawingPadding(),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Column(
-            Modifier.weight(1f),
+            Modifier.weight(1f).padding(horizontal = 32.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
+            verticalArrangement = Arrangement.spacedBy(18.dp, Alignment.CenterVertically),
         ) {
-            AnoikoMark(size = 72.dp)
-            Text("Anoiko", style = Anoiko.type.display, color = Anoiko.colors.text)
-            Text(message ?: "Unlock to continue.", style = Anoiko.type.body, color = Anoiko.colors.muted, textAlign = TextAlign.Center)
+            AnoikoMark(size = 64.dp)
+            Text("Anoiko", style = Anoiko.type.display.copy(fontSize = 36.sp, lineHeight = 44.sp), color = Anoiko.colors.text)
+            Spacer(Modifier.height(38.dp)) // with the gap above and below, 56 dp from the name to the button
+            Box(
+                Modifier
+                    .size(96.dp)
+                    .border(1.dp, Anoiko.colors.seam, CircleShape)
+                    .clip(CircleShape)
+                    .clickable(role = Role.Button, onClickLabel = "Unlock with fingerprint", onClick = onUnlock),
+                contentAlignment = Alignment.Center,
+            ) {
+                LineIcon(Icon.FINGERPRINT, Anoiko.colors.goldText, size = 44.dp, strokeWidth = 1.5f)
+            }
+            Text(message ?: "Touch the sensor to unlock", style = Anoiko.type.body, color = Anoiko.colors.muted, textAlign = TextAlign.Center)
         }
-        PrimaryButton("Unlock", onUnlock)
-        QuietButton("Use phone PIN or pattern", onUnlock)
+        QuietButton("Use PIN instead", onUnlock)
+        Spacer(Modifier.height(24.dp))
     }
 }

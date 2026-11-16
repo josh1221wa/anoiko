@@ -4,7 +4,9 @@ package app.anoiko.ui.screens
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,7 +19,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
@@ -31,15 +36,24 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import app.anoiko.ui.Formatting
 import app.anoiko.ui.MilestoneMomentUi
 import app.anoiko.ui.components.AnoikoMark
@@ -71,22 +85,26 @@ data class TodayUiState(
     val streakStartedAt: Instant = Instant.fromEpochMilliseconds(0),
     /** A milestone just reached and not yet shown. */
     val milestoneMoment: MilestoneMomentUi? = null,
+    /**
+     * Hours to the next milestone, rounded up, during the last day before it ("First stone in 24 h",
+     * mockup 07). Null the rest of the time, when the countdown is in days.
+     */
+    val hoursToNext: Int? = null,
 )
 
 /**
  * Today: the counter, the wall, best streak and the next milestone, "I feel an urge" and the
  * quiet reset. Sits above the bottom tabs.
  *
- * [onReset] gets the time the reset happened, or null for "just now".
- * [onLogWhatLedToIt] opens Log an urge preset to "I relapsed" (it writes the reset itself).
+ * [onReset] gets the time the reset happened (null for "just now") and whether the user also wants to
+ * log what led to it.
  */
 @Composable
 fun TodayScreen(
     state: TodayUiState,
     onUrge: () -> Unit,
-    onReset: (Instant?) -> Unit,
+    onReset: (at: Instant?, logWhatLedToIt: Boolean) -> Unit,
     onUndoReset: () -> Unit,
-    onLogWhatLedToIt: (Instant?) -> Unit,
     onSettings: () -> Unit,
     onDismissMilestone: () -> Unit,
 ) {
@@ -100,7 +118,7 @@ fun TodayScreen(
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 AnoikoMark()
-                Text("My streak", style = Anoiko.type.title.copy(fontSize = 20.sp), color = Anoiko.colors.text, modifier = Modifier.weight(1f))
+                Text("My streak", style = Anoiko.type.title.copy(fontSize = 20.sp, fontWeight = FontWeight.Normal), color = Anoiko.colors.text, modifier = Modifier.weight(1f))
                 IconAction(Icon.SETTINGS, "Settings", onSettings)
             }
 
@@ -111,7 +129,7 @@ fun TodayScreen(
             ) {
                 Text("CURRENT STREAK", style = Anoiko.type.label, color = Anoiko.colors.muted)
                 Text(state.days.toString(), style = Anoiko.type.counter, color = Anoiko.colors.text)
-                Text(if (state.days == 1) "day" else "days", style = Anoiko.type.title, color = Anoiko.colors.muted)
+                Text(if (state.days == 1) "day" else "days", style = Anoiko.type.title.copy(fontWeight = FontWeight.Normal), color = Anoiko.colors.muted)
                 Text(
                     "${state.hours} h ${state.minutes.toString().padStart(2, '0')} min",
                     style = Anoiko.type.numbers,
@@ -122,32 +140,35 @@ fun TodayScreen(
 
             StoneWall(
                 days = state.days,
-                // A house has more to show than a few courses, so it gets more room.
-                modifier = Modifier.fillMaxWidth().padding(top = 28.dp).height(if (state.days >= 60) 230.dp else 160.dp),
+                modifier = Modifier.fillMaxWidth().padding(top = 12.dp).height(220.dp),
             )
 
             Row(
-                Modifier.fillMaxWidth().padding(top = 20.dp),
+                Modifier.fillMaxWidth().padding(top = 12.dp),
                 horizontalArrangement = Arrangement.spacedBy(20.dp, Alignment.CenterHorizontally),
             ) {
-                Stat("Best", state.bestDays)
+                Stat("Best", state.bestDays, "day", "days")
                 if (state.nextMilestoneName != null && state.daysToNext != null) {
-                    Stat("${state.nextMilestoneName} in", state.daysToNext)
+                    if (state.hoursToNext != null) {
+                        Stat("${state.nextMilestoneName} in", state.hoursToNext, "h", "h")
+                    } else {
+                        Stat("${state.nextMilestoneName} in", state.daysToNext, "day", "days")
+                    }
                 }
             }
 
             Spacer(Modifier.weight(1f))
-            PrimaryButton("I feel an urge", onUrge)
+            PrimaryButton("I feel an urge", onUrge, icon = Icon.TARGET)
             QuietButton("Reset counter", onClick = { confirmingReset = true }, modifier = Modifier.align(Alignment.CenterHorizontally))
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(16.dp))
         }
 
+        // Just above the navigation bar, over "Reset counter" (mockup 07).
         AnimatedVisibility(
             visible = state.canUndoReset,
             enter = fadeIn(),
             exit = fadeOut(),
-            // Above "I feel an urge" and "Reset counter", so it never covers them.
-            modifier = Modifier.align(Alignment.BottomCenter).padding(start = 16.dp, end = 16.dp, bottom = UNDO_BAR_LIFT),
+            modifier = Modifier.align(Alignment.BottomCenter).padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
         ) {
             UndoBar(onUndo = onUndoReset)
         }
@@ -157,24 +178,25 @@ fun TodayScreen(
         ResetSheet(
             bestDays = maxOf(state.bestDays, state.days),
             streakStartedAt = state.streakStartedAt,
-            onConfirm = { at -> confirmingReset = false; onReset(at) },
-            onLogWhatLedToIt = { at -> confirmingReset = false; onLogWhatLedToIt(at) },
+            offerLogging = true,
+            onConfirm = { at, log -> confirmingReset = false; onReset(at, log) },
             onDismiss = { confirmingReset = false },
         )
     } else {
-        state.milestoneMoment?.let { MilestoneSheet(it, onDismissMilestone) }
+        state.milestoneMoment?.let { MilestoneMoment(it, onDismissMilestone) }
     }
 }
 
 @Composable
-private fun Stat(label: String, days: Int) {
+private fun Stat(label: String, value: Int, singular: String, plural: String) {
     Text(
         buildAnnotatedString {
             append("$label ")
-            withStyle(SpanStyle(color = Anoiko.colors.text, fontWeight = FontWeight.SemiBold)) { append(days.toString()) }
-            append(if (days == 1) " day" else " days")
+            withStyle(SpanStyle(color = Anoiko.colors.text, fontWeight = FontWeight.SemiBold)) { append(value.toString()) }
+            append(" ")
+            append(if (value == 1) singular else plural)
         },
-        style = Anoiko.type.body.copy(fontSize = 14.sp, lineHeight = 20.sp),
+        style = Anoiko.type.body.copy(fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.Medium),
         color = Anoiko.colors.muted,
     )
 }
@@ -190,7 +212,7 @@ private fun UndoBar(onUndo: () -> Unit) {
             .semantics { liveRegion = LiveRegionMode.Polite },
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text("Counter reset. Build it again.", color = Anoiko.colors.background, style = Anoiko.type.body.copy(fontSize = 15.sp), modifier = Modifier.weight(1f))
+        Text("Counter reset. Build it again.", color = Anoiko.colors.background, style = Anoiko.type.body.copy(fontSize = 15.sp, lineHeight = 20.sp), modifier = Modifier.weight(1f))
         TextButton(onClick = onUndo) {
             Text("Undo", color = Anoiko.colors.background, fontWeight = FontWeight.Bold)
         }
@@ -202,31 +224,37 @@ private enum class When { JUST_NOW, EARLIER_TODAY, PICKED }
 /** Which picker is open: none, today's time, or a date and time. */
 private enum class Picking { NONE, TIME_TODAY, DATE_TIME }
 
+/**
+ * Begin a new course (mockup 06): when it happened, and "Log what led to it" (on by default, when
+ * [offerLogging]). Used from Today's "Reset counter" and when a relapsed urge is saved.
+ */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
-private fun ResetSheet(
+fun ResetSheet(
     bestDays: Int,
     streakStartedAt: Instant,
-    onConfirm: (Instant?) -> Unit,
-    onLogWhatLedToIt: (Instant?) -> Unit,
+    offerLogging: Boolean,
+    onConfirm: (at: Instant?, logWhatLedToIt: Boolean) -> Unit,
     onDismiss: () -> Unit,
 ) {
     val zone = TimeZone.currentSystemDefault()
     var whenChoice by rememberSaveable { mutableStateOf(When.JUST_NOW) }
     var pickedMillis by rememberSaveable { mutableLongStateOf(0L) }
     var picking by rememberSaveable { mutableStateOf(Picking.NONE) }
+    var logIt by rememberSaveable { mutableStateOf(true) }
     val picked = if (whenChoice == When.JUST_NOW) null else Instant.fromEpochMilliseconds(pickedMillis)
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         containerColor = Anoiko.colors.surface,
+        scrimColor = Anoiko.colors.scrim,
     ) {
         Column(
             Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, bottom = 32.dp),
             verticalArrangement = Arrangement.spacedBy(18.dp),
         ) {
-            Text("Begin a new course", style = Anoiko.type.display, color = Anoiko.colors.text)
+            Text("Begin a new course", style = Anoiko.type.display.copy(fontWeight = FontWeight.Normal), color = Anoiko.colors.text)
             Text(
                 buildAnnotatedString {
                     append("The wall comes down and the counter goes back to zero. You build again from the first stone. ")
@@ -254,9 +282,28 @@ private fun ResetSheet(
                     )
                 }
             }
+            if (offerLogging) {
+                Row(
+                    Modifier
+                        .heightIn(min = 48.dp)
+                        .clickable(role = Role.Checkbox) { logIt = !logIt },
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Checkbox(
+                        checked = logIt,
+                        onCheckedChange = null,
+                        colors = CheckboxDefaults.colors(
+                            checkedColor = Anoiko.colors.gold,
+                            checkmarkColor = Anoiko.colors.onGold,
+                            uncheckedColor = Anoiko.colors.muted,
+                        ),
+                    )
+                    Text("Log what led to it", style = Anoiko.type.body.copy(lineHeight = 22.sp), color = Anoiko.colors.text)
+                }
+            }
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                PrimaryButton("Begin again", { onConfirm(picked) })
-                QuietButton("Log what led to it", { onLogWhatLedToIt(picked) }, Modifier.align(Alignment.CenterHorizontally))
+                PrimaryButton("Begin again", { onConfirm(picked, offerLogging && logIt) })
                 QuietButton("Not now", onDismiss, Modifier.align(Alignment.CenterHorizontally))
             }
         }
@@ -279,28 +326,61 @@ private fun ResetSheet(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+/**
+ * The milestone moment (mockup 08): a quiet centred card over a scrim, with a little wall, the day,
+ * the building's name and what comes next.
+ */
 @Composable
-private fun MilestoneSheet(moment: MilestoneMomentUi, onKeepBuilding: () -> Unit) {
-    ModalBottomSheet(
-        onDismissRequest = onKeepBuilding,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = Anoiko.colors.surface,
-    ) {
-        Column(
-            Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, bottom = 32.dp).semantics(mergeDescendants = true) {},
-            verticalArrangement = Arrangement.spacedBy(14.dp),
-        ) {
-            SectionLabel(moment.dayLabel)
-            Text(moment.name, style = Anoiko.type.display, color = Anoiko.colors.text)
-            Text(moment.message, style = Anoiko.type.body, color = Anoiko.colors.muted)
-            moment.nextLabel?.let {
-                Text(it, style = Anoiko.type.body.copy(fontSize = 14.sp, lineHeight = 20.sp), color = Anoiko.colors.goldText)
+private fun MilestoneMoment(moment: MilestoneMomentUi, onKeepBuilding: () -> Unit) {
+    Dialog(onDismissRequest = onKeepBuilding, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        Box(Modifier.fillMaxSize().background(Anoiko.colors.scrim).clickable(onClick = onKeepBuilding)) {
+            Column(
+                Modifier
+                    .padding(start = 24.dp, end = 24.dp, top = 168.dp)
+                    .fillMaxWidth()
+                    .clickable(enabled = false) {}
+                    .background(Anoiko.colors.surface, RoundedCornerShape(28.dp))
+                    .padding(start = 24.dp, end = 24.dp, top = 36.dp, bottom = 24.dp)
+                    .semantics(mergeDescendants = true) {},
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(14.dp),
+            ) {
+                MilestonePictogram()
+                Text(moment.dayLabel.uppercase(), style = Anoiko.type.label, color = Anoiko.colors.goldText, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 6.dp))
+                Text(moment.name, style = Anoiko.type.display.copy(fontSize = 44.sp, lineHeight = 48.sp, fontWeight = FontWeight.Normal), color = Anoiko.colors.text, textAlign = TextAlign.Center)
+                Text(moment.message, style = Anoiko.type.body, color = Anoiko.colors.muted, textAlign = TextAlign.Center)
+                moment.nextLabel?.let { next ->
+                    Text(
+                        buildAnnotatedString {
+                            val parts = next.removePrefix("Next: ").split(" at ", limit = 2)
+                            append("Next: ")
+                            withStyle(SpanStyle(color = Anoiko.colors.text, fontWeight = FontWeight.SemiBold)) { append(parts[0]) }
+                            if (parts.size > 1) append(" at ${parts[1]}")
+                        },
+                        style = Anoiko.type.body.copy(fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.Medium),
+                        color = Anoiko.colors.muted,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.padding(top = 4.dp),
+                    )
+                }
+                PrimaryButton("Keep building", onKeepBuilding, Modifier.padding(top = 8.dp))
             }
-            PrimaryButton("Keep building", onKeepBuilding)
         }
     }
 }
 
-/** The two buttons at the bottom of Today are about this tall together, plus their spacing. */
-private val UNDO_BAR_LIFT = 128.dp
+/** The small pyramid of stones above the milestone's name: four, three and two, the top two in gold. */
+@Composable
+private fun MilestonePictogram() {
+    val a = Anoiko.colors.stoneA
+    val b = Anoiko.colors.stoneB
+    val gold = Anoiko.colors.gold
+    Canvas(Modifier.size(width = 132.dp, height = 70.dp)) {
+        scale(size.width / 132f, pivot = Offset.Zero) {
+            fun stone(x: Float, y: Float, color: Color) = drawRoundRect(color, Offset(x, y), Size(28f, 18f), CornerRadius(4f))
+            stone(4f, 48f, a); stone(36f, 48f, b); stone(68f, 48f, a); stone(100f, 48f, b)
+            stone(20f, 26f, b); stone(52f, 26f, a); stone(84f, 26f, b)
+            stone(36f, 4f, gold); stone(68f, 4f, gold)
+        }
+    }
+}

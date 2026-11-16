@@ -27,6 +27,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -106,21 +110,47 @@ fun IconAction(
     }
 }
 
-/** A choice chip; several can be on at once. */
+/**
+ * A choice chip; several can be on at once. [leading] is a small icon before the text (a check on a
+ * picked reason, a plus on "Other"). [dashed] draws the quiet dashed outline of "Write your own".
+ */
 @Composable
-fun ChoiceChip(text: String, on: Boolean, onToggle: (Boolean) -> Unit, modifier: Modifier = Modifier) {
+fun ChoiceChip(
+    text: String,
+    on: Boolean,
+    onToggle: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+    leading: Icon? = null,
+    dashed: Boolean = false,
+) {
     val shape = RoundedCornerShape(20.dp)
-    Box(
+    val seam = Anoiko.colors.seam
+    Row(
         modifier
             .height(40.dp)
             .then(if (on) Modifier.background(Anoiko.colors.raised, shape) else Modifier)
-            .border(if (on) 1.5.dp else 1.dp, if (on) Anoiko.colors.gold else Anoiko.colors.seam, shape)
+            .then(
+                if (dashed && !on) {
+                    Modifier.drawBehind {
+                        drawRoundRect(
+                            seam, cornerRadius = CornerRadius(20.dp.toPx()),
+                            style = Stroke(1.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 3.dp.toPx()))),
+                        )
+                    }
+                } else {
+                    Modifier.border(if (on) 1.5.dp else 1.dp, if (on) Anoiko.colors.gold else seam, shape)
+                },
+            )
             .clip(shape)
             .toggleable(value = on, onValueChange = onToggle, role = Role.Checkbox)
             .padding(horizontal = 14.dp),
-        contentAlignment = Alignment.Center,
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        Text(text, style = Anoiko.type.body.copy(fontSize = 14.sp, lineHeight = 18.sp, fontWeight = FontWeight.Medium), color = Anoiko.colors.text)
+        val muted = dashed && !on
+        val color = if (muted) Anoiko.colors.muted else Anoiko.colors.text
+        if (leading != null) LineIcon(leading, if (on) Anoiko.colors.goldText else color, size = 18.dp)
+        Text(text, style = Anoiko.type.body.copy(fontSize = 14.sp, lineHeight = 18.sp, fontWeight = FontWeight.Medium), color = color)
     }
 }
 

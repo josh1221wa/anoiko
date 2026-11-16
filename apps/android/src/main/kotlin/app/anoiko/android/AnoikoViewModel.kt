@@ -119,6 +119,7 @@ class AnoikoViewModel(
                         canUndoReset = local.undo != null,
                         streakStartedAt = s.currentStart,
                         milestoneMoment = MilestoneCopy.moment(unseen),
+                        hoursToNext = UiStates.hoursToNext(s),
                     ),
                     urges = UiStates.urges(log, at, zone),
                     progress = UiStates.progress(log, s, at, zone, local.month, local.day),
@@ -182,7 +183,7 @@ class AnoikoViewModel(
      * Saves an urge. "I relapsed" also restarts the counter (the core writes a linked `Relapsed`
      * event), and Undo then takes back both. [at] dates a relapse that happened earlier.
      */
-    fun logUrge(draft: UrgeDraft, at: Instant? = null): TimeProblem? {
+    fun logUrge(draft: UrgeDraft, at: Instant? = draft.at): TimeProblem? {
         val log = events.value ?: return null
         val relapsed = draft.outcome == UrgeOutcome.RELAPSED
         val time = at?.takeIf { it <= clock.now() }

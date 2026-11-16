@@ -10,6 +10,7 @@ import app.anoiko.core.MarkerKind
 import app.anoiko.core.Milestones
 import app.anoiko.core.ProgressCalendar
 import app.anoiko.core.StreakSummary
+import app.anoiko.core.Streaks
 import app.anoiko.core.TimeBucket
 import app.anoiko.core.UrgeLoggedPayload
 import app.anoiko.core.UrgeOutcome
@@ -31,6 +32,19 @@ object UiStates {
 
     /** The user's reasons as display text, in the order they were set. */
     fun reasons(events: List<Event>): List<String> = EventLog.reasons(events).mapNotNull(Labels::reason)
+
+    /**
+     * During the last day before a milestone, the hours left (rounded up), as in mockup 07 ("First stone
+     * in 24 h"). Null at any other time, when the countdown is in days.
+     */
+    fun hoursToNext(summary: StreakSummary): Int? {
+        val next = summary.next ?: return null
+        if (summary.daysToNext != 1) return null
+        val remaining = next.days * Streaks.DAY_MILLIS - summary.currentMillis
+        return ((remaining + HOUR_MILLIS - 1) / HOUR_MILLIS).toInt().coerceIn(1, 24)
+    }
+
+    private const val HOUR_MILLIS = 3_600_000L
 
     /** The lines of "Edit start or reset times": the start, then each reset, oldest first. */
     fun markers(events: List<Event>, zone: TimeZone): List<MarkerRowUi> {

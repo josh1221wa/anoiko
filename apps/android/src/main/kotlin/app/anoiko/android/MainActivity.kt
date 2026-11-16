@@ -45,6 +45,8 @@ import app.anoiko.core.ThemeMode
 import app.anoiko.core.UrgeOutcome
 import app.anoiko.core.backup.ImportOutcome
 import app.anoiko.ui.Labels
+import app.anoiko.ui.UrgeDraft
+import app.anoiko.ui.screens.ResetSheet
 import app.anoiko.ui.components.BottomNav
 import app.anoiko.ui.components.QuietButton
 import app.anoiko.ui.components.Tab
@@ -204,6 +206,8 @@ private fun MainFlow(
     // "Log what led to it" opens Log an urge already set to "I relapsed", at the time chosen on the reset sheet.
     var logRelapsed by rememberSaveable { mutableStateOf(false) }
     var logAtMillis by rememberSaveable { mutableLongStateOf(NO_TIME) }
+    var resetConfirmed by rememberSaveable { mutableStateOf(false) }
+    var pendingDraft by remember { mutableStateOf<UrgeDraft?>(null) }
     var timeError by remember { mutableStateOf<String?>(null) }
 
     BackHandler(enabled = overlay != Overlay.NONE) { overlay = overlay.parent ?: Overlay.NONE }
@@ -214,7 +218,8 @@ private fun MainFlow(
         onDispose { onForceNight(false) }
     }
 
-    fun openLog(relapsed: Boolean, at: Instant?) {
+    fun openLog(relapsed: Boolean, at: Instant?, confirmedReset: Boolean = false) {
+        resetConfirmed = confirmedReset
         logRelapsed = relapsed
         logAtMillis = at?.toEpochMilliseconds() ?: NO_TIME
         overlay = Overlay.LOG_URGE
@@ -226,18 +231,46 @@ private fun MainFlow(
             onPassed = { openLog(relapsed = false, at = null) },
             onClose = { overlay = Overlay.NONE },
         )
-        Overlay.LOG_URGE -> LogUrgeScreen(
-            initiallyRelapsed = logRelapsed,
-            onSave = { draft ->
-                val at = logAtMillis.takeIf { it != NO_TIME }?.let { Instant.fromEpochMilliseconds(it) }
-                // If the chosen time no longer fits, log it as happening now instead of losing it.
-                if (vm.logUrge(draft, at) != null) vm.logUrge(draft)
+        Overlay.LOG_URGE -> {
+            val chosenAt = logAtMillis.takeIf { it != NO_TIME }?.let { Instant.fromEpochMilliseconds(it) }
+
+            /** Saves the urge; if the chosen time no longer fits, logs it as happening now instead of losing it. */
+            fun save(draft: UrgeDraft, at: Instant?) {
+                if (vm.logUrge(draft, at) != null) vm.logUrge(draft.copy(at = null), null)
                 // A relapse restarts the counter, so show Today, where Undo is offered.
                 if (draft.outcome == UrgeOutcome.RELAPSED) tab = Tab.TODAY
+                resetConfirmed = false
                 overlay = Overlay.NONE
-            },
-            onClose = { overlay = Overlay.NONE },
-        )
+            }
+
+            LogUrgeScreen(
+                streakStartedAt = s.today.streakStartedAt,
+                initiallyRelapsed = logRelapsed,
+                onSave = { draft ->
+                    when (LogUrgeRouting.onSave(resetConfirmed, draft.outcome)) {
+                        SaveRoute.SAVE_AS_RELAPSE -> save(draft, chosenAt ?: draft.at)
+                        SaveRoute.RESET_THEN_SAVE -> { vm.reset(chosenAt); tab = Tab.TODAY; save(draft, draft.at) }
+                        SaveRoute.ASK_BEFORE_RESET -> pendingDraft = draft
+                        SaveRoute.SAVE -> save(draft, draft.at)
+                    }
+                },
+                onClose = {
+                    // Closing the form after "Begin again" still begins the new course.
+                    if (LogUrgeRouting.closingBeginsTheCourse(resetConfirmed)) { vm.reset(chosenAt); tab = Tab.TODAY }
+                    resetConfirmed = false
+                    overlay = Overlay.NONE
+                },
+            )
+            pendingDraft?.let { draft ->
+                ResetSheet(
+                    bestDays = maxOf(s.today.bestDays, s.today.days),
+                    streakStartedAt = s.today.streakStartedAt,
+                    offerLogging = false, // they are logging it right now
+                    onConfirm = { at, _ -> pendingDraft = null; save(draft, at ?: draft.at) },
+                    onDismiss = { pendingDraft = null },
+                )
+            }
+        }
         Overlay.SETTINGS -> SettingsScreen(
             state = settings,
             lockAvailable = remember { authenticator.isAvailable() },
@@ -277,9 +310,8 @@ private fun MainFlow(
                     Tab.TODAY -> TodayScreen(
                         state = s.today,
                         onUrge = { overlay = Overlay.STEADY },
-                        onReset = { at -> vm.reset(at) },
+                        onReset = { at, log -> if (log) openLog(relapsed = true, at = at, confirmedReset = true) else vm.reset(at) },
                         onUndoReset = vm::undoReset,
-                        onLogWhatLedToIt = { at -> openLog(relapsed = true, at = at) },
                         onSettings = { overlay = Overlay.SETTINGS },
                         onDismissMilestone = vm::dismissMilestone,
                     )

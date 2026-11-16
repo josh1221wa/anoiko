@@ -339,4 +339,38 @@ class UiStatesTest {
         assertEquals(listOf("Be present for people I love.", "For Sam"), UiStates.reasons(log))
         assertEquals(emptyList(), UiStates.reasons(listOf(f.habitCreated(HabitKind.PORN))))
     }
+
+    // ---- The last day before a milestone ---------------------------------------------------------
+
+    private fun hoursToNextAfter(elapsedMillis: Long): Int? {
+        val start = at("2026-11-01T08:00:00.000Z")
+        now = Instant.fromEpochMilliseconds(start.toEpochMilliseconds() + elapsedMillis)
+        return UiStates.hoursToNext(Streaks.summarize(listOf(f.streakStarted(start)), now)!!)
+    }
+
+    private val hour = 3_600_000L
+
+    @Test
+    fun theFirstStoneCountsDownInHoursLikeTheMockup() {
+        assertEquals(24, hoursToNextAfter(0))
+        assertEquals(24, hoursToNextAfter(3 * 60_000)) // "0 h 03 min" in mockup 07
+        assertEquals(23, hoursToNextAfter(1 * hour + 1))
+        assertEquals(12, hoursToNextAfter(12 * hour))
+        assertEquals(1, hoursToNextAfter(23 * hour + 30 * 60_000))
+        assertEquals(1, hoursToNextAfter(24 * hour - 1))
+    }
+
+    @Test
+    fun otherMilestonesCountInHoursOnlyTheLastDay() {
+        // Footing is at 3 days: from day 2 on it is the last day.
+        assertNull(hoursToNextAfter(1 * 24 * hour + 5 * hour)) // 2 days to go
+        assertEquals(24, hoursToNextAfter(2 * 24 * hour))
+        assertEquals(10, hoursToNextAfter(2 * 24 * hour + 14 * hour))
+    }
+
+    @Test
+    fun nothingIsCountedInHoursWhenFarOrWhenThereIsNoNextMilestone() {
+        assertNull(hoursToNextAfter(30 * 24 * hour + hour)) // Arch is 30 days off
+        assertNull(hoursToNextAfter(4_000L * 24 * hour)) // past the Parthenon: nothing next
+    }
 }

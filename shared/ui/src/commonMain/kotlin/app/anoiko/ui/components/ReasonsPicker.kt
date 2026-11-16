@@ -5,13 +5,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.anoiko.core.Vocabulary
@@ -19,40 +15,48 @@ import app.anoiko.ui.Labels
 import app.anoiko.ui.ReasonSelection
 import app.anoiko.ui.theme.Anoiko
 
-/** Preset reason chips plus "Write your own", with a count line. Used in onboarding and Settings. */
+/**
+ * Preset reason chips (a check when picked) plus a dashed "Write your own", with a count line. Used in
+ * onboarding and Settings. [countSuffix] continues the count line, as in "2 of 3 picked · change them
+ * any time in Settings."
+ */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun ReasonsPicker(selection: ReasonSelection, onChange: (ReasonSelection) -> Unit, modifier: Modifier = Modifier) {
+fun ReasonsPicker(
+    selection: ReasonSelection,
+    onChange: (ReasonSelection) -> Unit,
+    modifier: Modifier = Modifier,
+    countSuffix: String = "",
+) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Vocabulary.REASON_PRESETS.forEach { id ->
+                val on = id in selection.presets
                 ChoiceChip(
                     text = Labels.reasonChip(id),
-                    on = id in selection.presets,
+                    on = on,
                     onToggle = { onChange(selection.togglePreset(id)) },
+                    leading = if (on) Icon.CHECK else null,
                 )
             }
-            ChoiceChip("Write your own", on = selection.custom != null, onToggle = { onChange(selection.toggleCustom()) })
+            val customOn = selection.custom != null
+            ChoiceChip(
+                text = "Write your own",
+                on = customOn,
+                onToggle = { onChange(selection.toggleCustom()) },
+                leading = if (customOn) Icon.CHECK else Icon.PLUS,
+                dashed = true,
+            )
         }
         selection.custom?.let { text ->
-            OutlinedTextField(
+            FieldBox(
                 value = text,
-                onValueChange = { onChange(selection.withCustomText(it)) },
-                modifier = Modifier.fillMaxWidth(),
-                singleLine = true,
-                placeholder = { Text("In your own words, up to ${Vocabulary.REASON_TEXT_MAX} characters") },
-                shape = RoundedCornerShape(14.dp),
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = Anoiko.colors.gold,
-                    unfocusedBorderColor = Anoiko.colors.seam,
-                    cursorColor = Anoiko.colors.gold,
-                    focusedContainerColor = Anoiko.colors.surface,
-                    unfocusedContainerColor = Anoiko.colors.surface,
-                ),
+                onChange = { onChange(selection.withCustomText(it)) },
+                placeholder = "In your own words, up to ${Vocabulary.REASON_TEXT_MAX} characters",
             )
         }
         Text(
-            "${selection.count} of ${Vocabulary.REASONS_MAX} picked",
+            "${selection.count} of ${Vocabulary.REASONS_MAX} picked$countSuffix",
             style = Anoiko.type.body.copy(fontSize = 13.sp, lineHeight = 18.sp),
             color = Anoiko.colors.muted,
         )
