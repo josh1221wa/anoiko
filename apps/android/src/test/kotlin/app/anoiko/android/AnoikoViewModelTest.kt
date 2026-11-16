@@ -91,6 +91,7 @@ class AnoikoViewModelTest {
         assertEquals(0, vm.today().days)
         assertEquals(listOf(EventTypes.HABIT_CREATED, EventTypes.STREAK_STARTED), store.all().map { it.type })
         assertEquals("First stone", vm.today().nextMilestoneName)
+        assertEquals("1 of 1 day held so far", vm.ready().progress.monthSummary)
     }
 
     @Test

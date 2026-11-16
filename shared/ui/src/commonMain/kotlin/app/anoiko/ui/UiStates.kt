@@ -100,7 +100,7 @@ object UiStates {
 
     private fun monthSummary(tracked: Int, held: Int, relapses: Int, isCurrent: Boolean): String {
         if (tracked == 0) return "Nothing tracked yet"
-        val base = "$held of $tracked days held" + if (isCurrent) " so far" else ""
+        val base = "$held of $tracked ${if (tracked == 1) "day" else "days"} held" + if (isCurrent) " so far" else ""
         return if (relapses > 0) "$base · $relapses ${if (relapses == 1) "relapse" else "relapses"}" else base
     }
 
