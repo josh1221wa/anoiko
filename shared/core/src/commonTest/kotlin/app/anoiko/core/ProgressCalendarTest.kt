@@ -76,4 +76,52 @@ class ProgressCalendarTest {
         )
         assertEquals(DayState.HELD, stateOn(ProgressCalendar.month(events, 2026, 11, utc, now), 5))
     }
+
+    // Mockup 13b/13c: relapses on 6 Sep (21:00) and 28 Sep (19:30).
+    private val september = listOf(
+        f.streakStarted(Timestamps.parse("2026-08-20T09:00:00.000Z")),
+        f.relapsed(Timestamps.parse("2026-09-06T21:00:00.000Z")),
+        f.relapsed(Timestamps.parse("2026-09-28T19:30:00.000Z")),
+    )
+
+    @Test
+    fun heldDayKnowsItsPlaceInTheStreak() {
+        val d = ProgressCalendar.dayDetail(september, LocalDate(2026, 9, 17), utc, now)
+        assertEquals(DayState.HELD, d.state)
+        // By the end of 17 Sep, 11 full days had passed since 6 Sep 21:00, so it was day 12.
+        assertEquals(12, d.streakDay)
+        assertEquals(21, d.streakLength) // 6 Sep 21:00 → 28 Sep 19:30
+    }
+
+    @Test
+    fun relapseDayKnowsTheStreakThatEnded() {
+        val d = ProgressCalendar.dayDetail(september, LocalDate(2026, 9, 28), utc, now)
+        assertEquals(DayState.RELAPSED, d.state)
+        assertEquals(21, d.endedStreakDays)
+        assertEquals(null, d.streakDay)
+    }
+
+    @Test
+    fun todayIsTheDayInProgress() {
+        // now = 15 Nov 12:00; the current streak began 28 Sep 19:30 → 47 full days, so day 48.
+        val d = ProgressCalendar.dayDetail(september, LocalDate(2026, 11, 15), utc, now)
+        assertEquals(DayState.TODAY, d.state)
+        assertEquals(48, d.streakDay)
+        assertEquals(null, d.streakLength, "the current streak is still running")
+    }
+
+    @Test
+    fun dayDetailIncludesThatDaysUrges() {
+        val urge = f.urgeLogged(4, listOf("late_night"), UrgeOutcome.HELD, at = Timestamps.parse("2026-09-17T23:40:00.000Z"))
+        val other = f.urgeLogged(2, listOf("bored"), UrgeOutcome.HELD, at = Timestamps.parse("2026-09-18T08:00:00.000Z"))
+        val d = ProgressCalendar.dayDetail(september + urge + other, LocalDate(2026, 9, 17), utc, now)
+        assertEquals(listOf(urge.single().id), d.urges.map { it.first.id })
+    }
+
+    @Test
+    fun daysBeforeTheStartHaveNoDetail() {
+        val d = ProgressCalendar.dayDetail(september, LocalDate(2026, 8, 1), utc, now)
+        assertEquals(DayState.NONE, d.state)
+        assertEquals(null, d.streakDay)
+    }
 }
