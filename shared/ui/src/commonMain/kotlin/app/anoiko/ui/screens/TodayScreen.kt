@@ -32,6 +32,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -65,6 +66,7 @@ import app.anoiko.ui.components.PrimaryButton
 import app.anoiko.ui.components.QuietButton
 import app.anoiko.ui.components.SectionLabel
 import app.anoiko.ui.components.StoneWall
+import app.anoiko.ui.components.WallMemory
 import app.anoiko.ui.components.tabContentInsets
 import app.anoiko.ui.theme.Anoiko
 import kotlinx.datetime.TimeZone
@@ -107,6 +109,7 @@ fun TodayScreen(
     onUndoReset: () -> Unit,
     onSettings: () -> Unit,
     onDismissMilestone: () -> Unit,
+    wallMemory: WallMemory = remember { WallMemory() },
 ) {
     var confirmingReset by rememberSaveable { mutableStateOf(false) }
 
@@ -140,6 +143,7 @@ fun TodayScreen(
 
             StoneWall(
                 days = state.days,
+                memory = wallMemory,
                 modifier = Modifier.fillMaxWidth().padding(top = 12.dp).height(220.dp),
             )
 

@@ -40,9 +40,11 @@ import app.anoiko.ui.theme.AnoikoColors
  * when the streak resets the wall comes down in a short fall and fade.
  */
 @Composable
-fun StoneWall(days: Int, modifier: Modifier = Modifier) {
+fun StoneWall(days: Int, modifier: Modifier = Modifier, memory: WallMemory = remember { WallMemory() }) {
     val colors = Anoiko.colors
-    var shownDays by remember { mutableIntStateOf(days) }
+    // Start from what the wall last showed, if the screen keeps a memory, so a change made while it was
+    // off screen (a relapse logged from the urge form) still plays when it comes back.
+    var shownDays by remember { mutableIntStateOf(memory.days.takeIf { it != WallMemory.NONE } ?: days) }
     var fallingFrom by remember { mutableIntStateOf(-1) }
     val settle = remember { Animatable(1f) }
     val fall = remember { Animatable(0f) }
@@ -50,20 +52,22 @@ fun StoneWall(days: Int, modifier: Modifier = Modifier) {
     LaunchedEffect(days) {
         val before = shownDays
         shownDays = days
+        memory.days = days
         fallingFrom = -1 // a change while one is still falling (for example Undo) ends that fall
-        when {
-            days < before -> {
+        when (WallMotions.between(before, days)) {
+            WallMotion.FALL -> {
                 // A reset: the wall that stood comes down while the new first stone waits.
                 fallingFrom = before
                 fall.snapTo(0f)
                 fall.animateTo(1f, tween(FALL_MILLIS, easing = FastOutLinearInEasing))
                 fallingFrom = -1
             }
-            days == before + 1 -> {
+            WallMotion.SETTLE -> {
                 // Today's stone sets: a gentle fill, no sound.
                 settle.snapTo(0f)
                 settle.animateTo(1f, tween(SETTLE_MILLIS, easing = LinearEasing))
             }
+            WallMotion.NONE -> Unit
         }
     }
 
@@ -171,3 +175,26 @@ private fun DrawScope.drawSettlement(days: Int, colors: AnoikoColors, fade: Floa
 }
 
 private val LAMPS = listOf(Offset(20f, 207f), Offset(240f, 207f), Offset(78f, 207f), Offset(186f, 207f))
+
+/**
+ * What the wall last showed. The screen that owns the wall keeps one, so the wall can tell that the
+ * streak changed while it was off screen (for example a relapse logged from the urge form).
+ */
+class WallMemory {
+    var days: Int = NONE
+
+    companion object {
+        const val NONE = -1
+    }
+}
+
+enum class WallMotion { NONE, FALL, SETTLE }
+
+object WallMotions {
+    /** A reset brings the wall down; one more day sets today's stone; anything else (Undo, a restore) just shows the new wall. */
+    fun between(before: Int, after: Int): WallMotion = when {
+        after < before -> WallMotion.FALL
+        after == before + 1 -> WallMotion.SETTLE
+        else -> WallMotion.NONE
+    }
+}

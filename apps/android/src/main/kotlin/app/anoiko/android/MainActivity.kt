@@ -50,6 +50,7 @@ import app.anoiko.ui.screens.ResetSheet
 import app.anoiko.ui.components.BottomNav
 import app.anoiko.ui.components.QuietButton
 import app.anoiko.ui.components.Tab
+import app.anoiko.ui.components.WallMemory
 import app.anoiko.ui.screens.EditReasonsScreen
 import app.anoiko.ui.screens.EditTimesScreen
 import app.anoiko.ui.screens.ExportScreen
@@ -207,6 +208,8 @@ private fun MainFlow(
     var logRelapsed by rememberSaveable { mutableStateOf(false) }
     var logAtMillis by rememberSaveable { mutableLongStateOf(NO_TIME) }
     var resetConfirmed by rememberSaveable { mutableStateOf(false) }
+    // The wall remembers what it last showed while a screen covers it, so a relapse logged from the urge form still brings it down.
+    val wallMemory = remember { WallMemory() }
     var pendingDraft by remember { mutableStateOf<UrgeDraft?>(null) }
     var timeError by remember { mutableStateOf<String?>(null) }
 
@@ -314,6 +317,7 @@ private fun MainFlow(
                         onUndoReset = vm::undoReset,
                         onSettings = { overlay = Overlay.SETTINGS },
                         onDismissMilestone = vm::dismissMilestone,
+                        wallMemory = wallMemory,
                     )
                     Tab.URGES -> UrgesScreen(state = s.urges, onLog = { openLog(relapsed = false, at = null) })
                     Tab.PROGRESS -> ProgressScreen(
