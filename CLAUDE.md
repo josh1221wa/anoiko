@@ -94,7 +94,8 @@ Full mockups live in [`design/`](design/README.md): foundations, app map, every 
 - **Progress tab:** current and best streak, a month calendar, then the milestone list. In the calendar, days are held (gold), relapsed (dusk outline) or today (gold outline), with future days dimmed. Users swipe or tap the arrows to move between months. Tapping a day shows its place in the streak or the relapse, plus any urges logged. The calendar is driven by resets only, so it works even if no urges are logged.
 - **Urges tab:** patterns by time of day and trigger, plus recent entries. It has a gentle empty state ("No urges logged yet"), and logging is always optional.
 - **Settings:** App lock, Theme, Edit start or reset times, Your reasons, Export / Import backup, Delete everything, and About (open source, version).
-- **Steady (panic) screen:** always uses Night. It has breathing (4 in · 4 hold · 6 out), the user's own reasons and a 10-minute ride-it-out timer.
+- **Steady (panic) screen:** always uses Night. It has breathing (4 in · 4 hold · 6 out), the user's own reasons and a 10-minute ride-it-out timer. "It passed" opens Log an urge, and "Close" just leaves.
+- **Log an urge:** strength 1–5 (starts at 3), trigger chips ("Other" adds a text field of up to 40 characters), outcome held or relapsed, and an optional note of up to 140 characters. Saving "I relapsed" restarts the counter straight away (it writes a linked `Relapsed` event, with no confirm sheet) and shows the same Undo bar as Reset, which takes back both events (decided 2026-11-16).
 - **Time display:** days + hours + minutes; no ticking seconds.
 
 ## Hard rules
