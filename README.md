@@ -25,7 +25,12 @@ Built with Kotlin Multiplatform and Compose Multiplatform. You need JDK 17+ and 
 | `shared/ui` | Shared Compose UI: theme, the stone wall, screens |
 | `apps/android` | The Android app |
 | `spec/` | The platform-neutral contract and the test cases every platform must pass |
-| `design/` | Design mockups |
+| `design/` | Design mockups, and a slider page that shows the wall on any day |
+| `third_party/` | Licences of bundled third-party material (the fonts) |
+
+## Fonts
+
+The app bundles [Literata](https://github.com/googlefonts/literata) and [Inter](https://github.com/rsms/inter), both under the SIL Open Font License 1.1 (see `third_party/fonts/`).
 
 ## License
 

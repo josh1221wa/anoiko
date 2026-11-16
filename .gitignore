@@ -12,6 +12,14 @@ captures/
 *.apk
 *.aab
 
+# Signing keys and secrets must never be committed
+*.jks
+*.keystore
+keystore.properties
+.env
+.env.*
+google-services.json
+
 # IDE
 .idea/
 *.iml
