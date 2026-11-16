@@ -7,12 +7,20 @@ plugins {
     alias(libs.plugins.compose.compiler)
 }
 
+// Literata and Inter (both SIL OFL, see third_party/fonts) live in src/commonMain/composeResources/font.
+compose.resources {
+    packageOfResClass = "app.anoiko.ui.resources"
+    generateResClass = always
+}
+
 kotlin {
     // The iOS target is added when iOS work starts; the same composables will run there.
     android {
         namespace = "app.anoiko.ui"
         compileSdk = libs.versions.android.compileSdk.get().toInt()
         minSdk = libs.versions.android.minSdk.get().toInt()
+        // Compose resources (the bundled fonts) are packaged as Android assets.
+        androidResources { enable = true }
         withHostTestBuilder {}.configure {}
         compilerOptions {
             jvmTarget.set(JvmTarget.JVM_17)
@@ -30,6 +38,7 @@ kotlin {
             api(libs.compose.foundation)
             api(libs.compose.material3)
             api(libs.compose.ui)
+            implementation(libs.compose.resources)
         }
         commonTest.dependencies {
             implementation(libs.kotlin.test)

@@ -8,12 +8,21 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
+import app.anoiko.ui.resources.Res
+import app.anoiko.ui.resources.inter_medium
+import app.anoiko.ui.resources.inter_regular
+import app.anoiko.ui.resources.inter_semibold
+import app.anoiko.ui.resources.literata_light
+import app.anoiko.ui.resources.literata_medium
+import app.anoiko.ui.resources.literata_regular
+import org.jetbrains.compose.resources.Font
 
 /** Colors from the design (CLAUDE.md, Themes). Gold is the only accent; there is no red anywhere. */
 @Immutable
@@ -70,10 +79,7 @@ val Parchment = AnoikoColors(
     stoneB = Color(0xFFB3A68E),
 )
 
-/**
- * Type roles. Literata (display) and Inter (UI) get bundled later; until then these fall back to
- * the platform serif and sans-serif.
- */
+/** Type roles: Literata for the counter and headings, Inter for the interface. */
 @Immutable
 data class AnoikoType(
     val counter: TextStyle,
@@ -84,16 +90,32 @@ data class AnoikoType(
     val numbers: TextStyle,
 )
 
-private val DisplayFamily = FontFamily.Serif
-private val UiFamily = FontFamily.SansSerif
+fun anoikoType(display: FontFamily, ui: FontFamily) = AnoikoType(
+    counter = TextStyle(fontFamily = display, fontWeight = FontWeight.Light, fontSize = 104.sp, lineHeight = 109.sp, letterSpacing = (-3.1).sp),
+    display = TextStyle(fontFamily = display, fontWeight = FontWeight.Normal, fontSize = 30.sp, lineHeight = 36.sp),
+    title = TextStyle(fontFamily = display, fontWeight = FontWeight.Medium, fontSize = 22.sp, lineHeight = 28.sp),
+    body = TextStyle(fontFamily = ui, fontSize = 16.sp, lineHeight = 24.sp),
+    label = TextStyle(fontFamily = ui, fontWeight = FontWeight.SemiBold, fontSize = 12.sp, lineHeight = 16.sp, letterSpacing = 0.7.sp),
+    numbers = TextStyle(fontFamily = ui, fontWeight = FontWeight.Medium, fontSize = 16.sp, lineHeight = 24.sp, fontFeatureSettings = "tnum"),
+)
 
-val DefaultType = AnoikoType(
-    counter = TextStyle(fontFamily = DisplayFamily, fontWeight = FontWeight.Light, fontSize = 104.sp, lineHeight = 109.sp, letterSpacing = (-3.1).sp),
-    display = TextStyle(fontFamily = DisplayFamily, fontWeight = FontWeight.Normal, fontSize = 30.sp, lineHeight = 36.sp),
-    title = TextStyle(fontFamily = DisplayFamily, fontWeight = FontWeight.Medium, fontSize = 22.sp, lineHeight = 28.sp),
-    body = TextStyle(fontFamily = UiFamily, fontSize = 16.sp, lineHeight = 24.sp),
-    label = TextStyle(fontFamily = UiFamily, fontWeight = FontWeight.SemiBold, fontSize = 12.sp, lineHeight = 16.sp, letterSpacing = 0.7.sp),
-    numbers = TextStyle(fontFamily = UiFamily, fontWeight = FontWeight.Medium, fontSize = 16.sp, lineHeight = 24.sp, fontFeatureSettings = "tnum"),
+/** The system serif and sans-serif: what shows in previews and tests, and while the fonts load. */
+val DefaultType = anoikoType(FontFamily.Serif, FontFamily.SansSerif)
+
+/** Literata (Light, Regular, Medium) for the counter and headings. */
+@Composable
+private fun literata() = FontFamily(
+    Font(Res.font.literata_light, FontWeight.Light),
+    Font(Res.font.literata_regular, FontWeight.Normal),
+    Font(Res.font.literata_medium, FontWeight.Medium),
+)
+
+/** Inter (Regular, Medium, SemiBold) for the interface. */
+@Composable
+private fun inter() = FontFamily(
+    Font(Res.font.inter_regular, FontWeight.Normal),
+    Font(Res.font.inter_medium, FontWeight.Medium),
+    Font(Res.font.inter_semibold, FontWeight.SemiBold),
 )
 
 val LocalAnoikoColors = staticCompositionLocalOf { Night }
@@ -108,6 +130,9 @@ object Anoiko {
 @Composable
 fun AnoikoTheme(dark: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) {
     val c = if (dark) Night else Parchment
+    val display = literata()
+    val ui = inter()
+    val type = remember(display, ui) { anoikoType(display, ui) }
     val scheme = if (dark) {
         darkColorScheme(
             primary = c.gold, onPrimary = c.onGold, secondary = c.dusk, onSecondary = c.background,
@@ -123,7 +148,7 @@ fun AnoikoTheme(dark: Boolean = isSystemInDarkTheme(), content: @Composable () -
             error = c.dusk, onError = c.background,
         )
     }
-    CompositionLocalProvider(LocalAnoikoColors provides c, LocalAnoikoType provides DefaultType) {
+    CompositionLocalProvider(LocalAnoikoColors provides c, LocalAnoikoType provides type) {
         MaterialTheme(colorScheme = scheme, content = content)
     }
 }
