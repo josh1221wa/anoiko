@@ -1,0 +1,77 @@
+{
+  "version": 1,
+  "note": "Streak derivation cases (see ../data-model.md, Derivation). Every platform must produce the expected values. Envelope fields that don't affect derivation (v, habitId, tz, deviceId) are omitted. Events are deliberately not always in order: derivation must not depend on storage order.",
+  "cases": [
+    {
+      "name": "single streak, no relapse (matches the Today mockup)",
+      "events": [
+        { "id": "s1", "type": "StreakStarted", "occurredAt": "2026-09-29T21:40:00.000Z", "recordedAt": "2026-09-29T21:40:00.000Z", "payload": {} }
+      ],
+      "now": "2026-11-16T03:52:00.000Z",
+      "expected": { "currentDays": 47, "currentHours": 6, "currentMinutes": 12, "bestDays": 47, "milestonesReached": 5, "nextMilestone": "arch", "daysToNext": 13 }
+    },
+    {
+      "name": "an undone reset is ignored",
+      "events": [
+        { "id": "s1", "type": "StreakStarted", "occurredAt": "2026-08-01T08:00:00.000Z", "recordedAt": "2026-08-01T08:00:00.000Z", "payload": {} },
+        { "id": "r1", "type": "Relapsed", "occurredAt": "2026-08-23T12:00:00.000Z", "recordedAt": "2026-08-23T12:00:05.000Z", "payload": { "fromUrgeId": null } },
+        { "id": "r2", "type": "Relapsed", "occurredAt": "2026-09-05T20:00:00.000Z", "recordedAt": "2026-09-05T20:00:02.000Z", "payload": { "fromUrgeId": null } },
+        { "id": "x1", "type": "EventRetracted", "occurredAt": "2026-09-05T20:00:08.000Z", "recordedAt": "2026-09-05T20:00:08.000Z", "payload": { "targetId": "r2" } }
+      ],
+      "now": "2026-09-10T12:00:00.000Z",
+      "expected": { "currentDays": 18, "currentHours": 0, "currentMinutes": 0, "bestDays": 22, "milestonesReached": 4, "nextMilestone": "wall", "daysToNext": 12 }
+    },
+    {
+      "name": "one minute before the first full day",
+      "events": [
+        { "id": "s1", "type": "StreakStarted", "occurredAt": "2026-01-01T00:00:00.000Z", "recordedAt": "2026-01-01T00:00:00.000Z", "payload": {} }
+      ],
+      "now": "2026-01-01T23:59:00.000Z",
+      "expected": { "currentDays": 0, "currentHours": 23, "currentMinutes": 59, "bestDays": 0, "milestonesReached": 0, "nextMilestone": "first_stone", "daysToNext": 1 }
+    },
+    {
+      "name": "exactly one full day sets the first stone",
+      "events": [
+        { "id": "s1", "type": "StreakStarted", "occurredAt": "2026-01-01T00:00:00.000Z", "recordedAt": "2026-01-01T00:00:00.000Z", "payload": {} }
+      ],
+      "now": "2026-01-02T00:00:00.000Z",
+      "expected": { "currentDays": 1, "currentHours": 0, "currentMinutes": 0, "bestDays": 1, "milestonesReached": 1, "nextMilestone": "footing", "daysToNext": 2 }
+    },
+    {
+      "name": "a backdated relapse, stored before the start event",
+      "events": [
+        { "id": "r1", "type": "Relapsed", "occurredAt": "2026-03-10T18:00:00.000Z", "recordedAt": "2026-03-12T09:00:00.000Z", "payload": { "fromUrgeId": null } },
+        { "id": "s1", "type": "StreakStarted", "occurredAt": "2026-03-01T00:00:00.000Z", "recordedAt": "2026-03-01T00:00:00.000Z", "payload": {} }
+      ],
+      "now": "2026-03-15T18:00:00.000Z",
+      "expected": { "currentDays": 5, "currentHours": 0, "currentMinutes": 0, "bestDays": 9, "milestonesReached": 2, "nextMilestone": "foundation", "daysToNext": 2 }
+    },
+    {
+      "name": "a corrected start time (retract + replace)",
+      "events": [
+        { "id": "s1", "type": "StreakStarted", "occurredAt": "2026-05-01T10:00:00.000Z", "recordedAt": "2026-05-01T10:00:00.000Z", "payload": {} },
+        { "id": "x1", "type": "EventRetracted", "occurredAt": "2026-05-02T09:00:00.000Z", "recordedAt": "2026-05-02T09:00:00.000Z", "payload": { "targetId": "s1" } },
+        { "id": "s2", "type": "StreakStarted", "occurredAt": "2026-04-28T10:00:00.000Z", "recordedAt": "2026-05-02T09:00:00.000Z", "payload": {} }
+      ],
+      "now": "2026-05-05T10:30:00.000Z",
+      "expected": { "currentDays": 7, "currentHours": 0, "currentMinutes": 30, "bestDays": 7, "milestonesReached": 3, "nextMilestone": "first_course", "daysToNext": 7 }
+    },
+    {
+      "name": "a relapse before the start is ignored",
+      "events": [
+        { "id": "s1", "type": "StreakStarted", "occurredAt": "2026-06-10T00:00:00.000Z", "recordedAt": "2026-06-10T00:00:00.000Z", "payload": {} },
+        { "id": "r1", "type": "Relapsed", "occurredAt": "2026-06-01T00:00:00.000Z", "recordedAt": "2026-06-11T08:00:00.000Z", "payload": { "fromUrgeId": null } }
+      ],
+      "now": "2026-06-13T06:00:00.000Z",
+      "expected": { "currentDays": 3, "currentHours": 6, "currentMinutes": 0, "bestDays": 3, "milestonesReached": 2, "nextMilestone": "foundation", "daysToNext": 4 }
+    },
+    {
+      "name": "past the final milestone (ten years, three leap days)",
+      "events": [
+        { "id": "s1", "type": "StreakStarted", "occurredAt": "2016-01-01T00:00:00.000Z", "recordedAt": "2016-01-01T00:00:00.000Z", "payload": {} }
+      ],
+      "now": "2026-01-01T00:00:00.000Z",
+      "expected": { "currentDays": 3653, "currentHours": 0, "currentMinutes": 0, "bestDays": 3653, "milestonesReached": 19, "nextMilestone": null, "daysToNext": null }
+    }
+  ]
+}

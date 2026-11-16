@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "note": "Milestones by streak length in whole days (24-hour periods). Settlement levels use 365 days per year, never calendar dates. Display names are translated per platform; ids are stable.",
+  "milestones": [
+    { "id": "first_stone",  "name": "First stone",  "days": 1,    "stage": "wall" },
+    { "id": "footing",      "name": "Footing",      "days": 3,    "stage": "wall" },
+    { "id": "foundation",   "name": "Foundation",   "days": 7,    "stage": "wall" },
+    { "id": "first_course", "name": "First course", "days": 14,   "stage": "wall" },
+    { "id": "wall",         "name": "Wall",         "days": 30,   "stage": "wall" },
+    { "id": "arch",         "name": "Arch",         "days": 60,   "stage": "house" },
+    { "id": "keystone",     "name": "Keystone",     "days": 90,   "stage": "house" },
+    { "id": "roof",         "name": "Roof",         "days": 180,  "stage": "house" },
+    { "id": "home",         "name": "Home",         "days": 365,  "stage": "house" },
+    { "id": "hearth",       "name": "Hearth",       "days": 548,  "stage": "settlement" },
+    { "id": "hamlet",       "name": "Hamlet",       "days": 730,  "stage": "settlement" },
+    { "id": "village",      "name": "Village",      "days": 1095, "stage": "settlement" },
+    { "id": "agora",        "name": "Agora",        "days": 1460, "stage": "settlement" },
+    { "id": "town",         "name": "Town",         "days": 1825, "stage": "settlement" },
+    { "id": "walled_town",  "name": "Walled town",  "days": 2190, "stage": "settlement" },
+    { "id": "polis",        "name": "Polis",        "days": 2555, "stage": "settlement" },
+    { "id": "acropolis",    "name": "Acropolis",    "days": 2920, "stage": "settlement" },
+    { "id": "theatre",      "name": "Theatre",      "days": 3285, "stage": "settlement" },
+    { "id": "parthenon",    "name": "Parthenon",    "days": 3650, "stage": "settlement" }
+  ]
+}

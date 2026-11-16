@@ -13,8 +13,9 @@ A habit-recovery streak app. It counts how long a user has stayed clean from a b
 
 | Area | Decision |
 |---|---|
-| Platform | **Android only** for now (iOS may come later) |
-| Tech stack | **Not decided yet.** Don't pick a framework or scaffold a project until the user chooses one |
+| Platforms | **Android first**, then Wear OS, iOS, Apple Watch and web, in that order |
+| Tech stack | **Kotlin Multiplatform + Compose Multiplatform** (decided 2026-11-16). See Tech stack below |
+| Repo | **One monorepo** with each platform in its own folder. See Tech stack below |
 | Accounts / storage | **Local-only.** No accounts, no server; data never leaves the device. Backup is an encrypted export/import file the user controls |
 | License / money | **Open source under GPL-3.0-or-later, free forever.** No monetization, ads, paywalls or in-app purchases |
 
@@ -29,6 +30,43 @@ A habit-recovery streak app. It counts how long a user has stayed clean from a b
 7. **Backup:** encrypted export/import file (follows from the local-only decision).
 
 **Not in v1:** journal, reminders/notifications, a multiple-habit UI, sync, accounts. Don't build them unless the user asks.
+
+## Future design choices (not in v1)
+
+- **Cloud sync, opt-in and end-to-end encrypted.** The event log makes it possible without changing the data model: devices merge by taking the union of events. Events are encrypted on the device (AES-256-GCM, as in the backup format) with a random data key, which is wrapped by a passphrase-derived key (Argon2id) and a printable recovery key. New devices are linked by QR code or passphrase.
+  - **First choice: the user's own cloud storage, no Anoiko server.** Google Drive first (it works on Android, iOS and web), using permissions limited to Anoiko's own files and browser-based sign-in so de-Googled phones and F-Droid builds work. iCloud and WebDAV/Nextcloud are options.
+  - **Later, only if needed:** an Anoiko-run relay that only ever sees ciphertext, with anonymous accounts (no email).
+  - **Rules if sync is built:** off by default; the app must work fully offline; the "no network calls" rule becomes "no network calls except opt-in, end-to-end encrypted sync"; and Delete everything must also delete the synced copy. Be honest in the UI that the cloud provider can see Anoiko is connected, and that losing both the passphrase and the recovery key means the synced data is gone.
+- **Phone ↔ watch** sync uses the platforms' local device-to-device channels and never needs the cloud.
+
+## Tech stack (decided 2026-11-16)
+
+The goals are a consistent feel on every platform, native performance and long-term safety. Rules and logic are written once and shared; each platform builds its own UI on top.
+
+| Platform | UI | Logic |
+|---|---|---|
+| Android (first) | Compose Multiplatform | Shared Kotlin Multiplatform core |
+| iOS | Compose Multiplatform, the same UI code as Android | Shared core |
+| Wear OS | Compose for Wear OS | Shared core |
+| Apple Watch | SwiftUI | Shared core, used from Swift as a compiled library |
+| Web (last) | Compose Multiplatform for Web, or a small TypeScript UI (decide then; Compose for Web was still maturing) | Shared core compiled for the web |
+
+- **Shared core (`shared/`):** streak and time math (kotlinx-datetime, correct across time zones and DST), milestones and wall rules, local storage (Room for KMP or SQLDelight; pick when scaffolding), and the encrypted backup format. That's Argon2id key derivation (an Argon2 library) + AES-256-GCM (built into every platform), defined byte-for-byte in [`spec/backup-format.md`](spec/backup-format.md), so a backup made on one platform opens on any other.
+- **Data model: an append-only event log** (decided 2026-11-16). Store what happened (`StreakStarted`, `Relapsed`, `UrgeLogged`, `ReasonsSet`, `EventRetracted`, …), never derived numbers. Current streak, best streak, calendar and milestones are always computed from the log, and corrections are new events. The full contract is in [`spec/data-model.md`](spec/data-model.md), the milestone list in [`spec/milestones.json`](spec/milestones.json) and the shared cases in [`spec/test-vectors/`](spec/test-vectors/). Every platform's core must pass them.
+- **Platform-specific layers stay thin:** biometrics, haptics, the system share sheet and file picker, and app lifecycle (e.g. hiding the recent-apps preview).
+- **Build order:** shared core + Android → Wear OS → iOS → Apple Watch → web.
+- **Shared contract:** every platform must pass the same test cases for streak math and the same sample backup files. Keep these in `spec/`, along with the milestone list as one data file and the design tokens as JSON.
+- **Planned repo layout** (create folders only when work on them starts):
+
+  ```
+  spec/        data-model.md, backup-format.md, milestones.json, test-vectors/, tools/ (exist); design tokens (to come)
+  design/      mockups (exists)
+  shared/      Kotlin Multiplatform core
+  apps/        android/, wear/, ios/, watch/, web/
+  ```
+
+  Tag releases per platform, e.g. `android/v1.0.0`. CI runs one workflow per app, triggered only when that app's folder (or `shared/` or `spec/`) changes.
+- **iOS constraints:** building, signing and the Simulator require macOS. The plan is GitHub Actions macOS runners (free for public repos) to build and upload to TestFlight. There's no iPhone available, so test on the Simulator through a cloud Mac, with TestFlight testers and a device lab before launch. Publishing needs an Apple Developer Program membership. Development of the shared core and UI happens on Windows.
 
 ## Design (first draft, 2026-11-15)
 
@@ -62,6 +100,5 @@ Full mockups live in [`design/`](design/README.md): foundations, app map, every 
 
 ## Open items
 
-- [ ] Choose the tech stack (Android-first)
 - [ ] Before launch, check the name "Anoiko" with EUIPO, BOIP (Benelux), Google Play and the domains (anoiko.app / getanoiko.com)
 - [ ] Write a privacy policy (Google Play requires one even when no data is collected)
