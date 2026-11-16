@@ -13,6 +13,7 @@ kotlin {
         namespace = "app.anoiko.ui"
         compileSdk = libs.versions.android.compileSdk.get().toInt()
         minSdk = libs.versions.android.minSdk.get().toInt()
+        withHostTestBuilder {}.configure {}
         compilerOptions {
             jvmTarget.set(JvmTarget.JVM_17)
         }
@@ -29,6 +30,9 @@ kotlin {
             api(libs.compose.foundation)
             api(libs.compose.material3)
             api(libs.compose.ui)
+        }
+        commonTest.dependencies {
+            implementation(libs.kotlin.test)
         }
     }
 }

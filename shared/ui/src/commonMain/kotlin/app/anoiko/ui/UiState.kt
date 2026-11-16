@@ -2,8 +2,10 @@
 package app.anoiko.ui
 
 import app.anoiko.core.CalendarDay
+import app.anoiko.core.ThemeMode
 import app.anoiko.core.UrgeOutcome
 import kotlinx.datetime.LocalDate
+import kotlin.time.Instant
 
 /** What the Log an urge screen hands back when the user taps Save. */
 data class UrgeDraft(
@@ -67,3 +69,19 @@ data class ProgressUiState(
     val nextYear: Int get() = if (month == 12) year + 1 else year
     val nextMonth: Int get() = if (month == 12) 1 else month + 1
 }
+
+/** The Settings screen. Per-device preferences, not part of the event log. */
+data class SettingsUiState(
+    val themeMode: ThemeMode = ThemeMode.SYSTEM,
+    val appLockEnabled: Boolean = false,
+)
+
+/** One line of "Edit start or reset times": the streak's start or one reset. */
+data class MarkerRowUi(
+    val id: String,
+    val title: String,
+    val at: Instant,
+    val whenText: String,
+    /** The marker before this one; a new time has to come after it. Null for the start. */
+    val previousAt: Instant?,
+)

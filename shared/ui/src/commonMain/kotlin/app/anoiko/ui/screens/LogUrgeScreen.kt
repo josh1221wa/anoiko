@@ -57,11 +57,11 @@ import app.anoiko.ui.theme.Anoiko
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun LogUrgeScreen(onSave: (UrgeDraft) -> Unit, onClose: () -> Unit) {
+fun LogUrgeScreen(onSave: (UrgeDraft) -> Unit, onClose: () -> Unit, initiallyRelapsed: Boolean = false) {
     var strength by rememberSaveable { mutableIntStateOf(3) }
     var picked by rememberSaveable { mutableStateOf("") } // trigger ids, comma-separated
     var custom by rememberSaveable { mutableStateOf("") }
-    var relapsed by rememberSaveable { mutableStateOf(false) }
+    var relapsed by rememberSaveable { mutableStateOf(initiallyRelapsed) }
     var note by rememberSaveable { mutableStateOf("") }
 
     val triggers = picked.split(',').filter { it.isNotEmpty() }

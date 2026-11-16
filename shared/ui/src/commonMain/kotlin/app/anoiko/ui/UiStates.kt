@@ -1,10 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package app.anoiko.ui
 
+import app.anoiko.core.Corrections
 import app.anoiko.core.DayDetail
 import app.anoiko.core.DayState
 import app.anoiko.core.Event
 import app.anoiko.core.EventLog
+import app.anoiko.core.MarkerKind
 import app.anoiko.core.Milestones
 import app.anoiko.core.ProgressCalendar
 import app.anoiko.core.StreakSummary
@@ -29,6 +31,21 @@ object UiStates {
 
     /** The user's reasons as display text, in the order they were set. */
     fun reasons(events: List<Event>): List<String> = EventLog.reasons(events).mapNotNull(Labels::reason)
+
+    /** The lines of "Edit start or reset times": the start, then each reset, oldest first. */
+    fun markers(events: List<Event>, zone: TimeZone): List<MarkerRowUi> {
+        val all = Corrections.markers(events)
+        var resets = 0
+        return all.mapIndexed { i, marker ->
+            MarkerRowUi(
+                id = marker.event.id,
+                title = if (marker.kind == MarkerKind.START) "Start" else "Reset ${++resets}",
+                at = marker.at,
+                whenText = Formatting.dateTime(marker.at, zone),
+                previousAt = all.getOrNull(i - 1)?.at,
+            )
+        }
+    }
 
     fun urges(events: List<Event>, now: Instant, zone: TimeZone): UrgesUiState {
         val all = Urges.entries(events)

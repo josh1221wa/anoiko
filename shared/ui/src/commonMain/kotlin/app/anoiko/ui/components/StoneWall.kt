@@ -22,13 +22,13 @@ import kotlin.math.ceil
  * (design/mockups, wall and settlement stages) come later.
  */
 @Composable
-fun StoneWall(laidStones: Int, modifier: Modifier = Modifier) {
+fun StoneWall(days: Int, modifier: Modifier = Modifier) {
     val gold = Anoiko.colors.gold
     Canvas(
-        modifier.semantics { contentDescription = "Wall of $laidStones stones" },
+        modifier.semantics { contentDescription = "Wall of $days stones" },
     ) {
         val gap = 4.dp.toPx()
-        val total = laidStones + 1 // + today's outlined stone
+        val total = days + 1 // + today's outlined stone
 
         // Start with 12 stones per course; add stones per course until the wall fits the height.
         var cols = 12
@@ -51,7 +51,7 @@ fun StoneWall(laidStones: Int, modifier: Modifier = Modifier) {
                 x = offset + col * (stoneW + gap),
                 y = size.height - (row + 1) * stoneH - row * gap,
             )
-            if (i < laidStones) {
+            if (i < days) {
                 drawRoundRect(gold, topLeft, Size(stoneW, stoneH), radius)
             } else {
                 val stroke = 1.5.dp.toPx()

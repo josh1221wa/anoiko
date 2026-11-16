@@ -42,6 +42,19 @@ internal object Formatting {
 
     fun days(n: Int): String = "${count(n)} ${if (n == 1) "day" else "days"}"
 
+    /** "19:30". */
+    fun time(at: Instant, zone: TimeZone): String {
+        val local = at.toLocalDateTime(zone)
+        return "${local.hour.toString().padStart(2, '0')}:${local.minute.toString().padStart(2, '0')}"
+    }
+
+    /** "Mon 28 Sep 2026, 19:30". */
+    fun dateTime(at: Instant, zone: TimeZone): String {
+        val local = at.toLocalDateTime(zone)
+        val time = "${local.hour.toString().padStart(2, '0')}:${local.minute.toString().padStart(2, '0')}"
+        return "${weekdayShort(local.date.dayOfWeek)} ${local.date.day} ${monthName(local.date.month.number).take(3)} ${local.date.year}, $time"
+    }
+
     /** "Tonight · 23:40", "Yesterday · 08:05", "Sat · 22:15", "12 Sep · 13:05". */
     fun whenText(at: Instant, now: Instant, zone: TimeZone): String {
         val local = at.toLocalDateTime(zone)
