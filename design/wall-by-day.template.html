@@ -160,7 +160,7 @@ function drawSettlement(level, details) {
       el("ellipse", { cx: x + w / 2, cy: y + h / 2, rx: w / 2, ry: h / 2, fill: colors.raised });
     }
   }
-  DATA.lamps.slice(0, details).forEach(([x, y]) => el("circle", { cx: x, cy: y, r: 1.8, fill: colors.lit }));
+  DATA.windows[level].slice(0, details).forEach(([x, y, w, h]) => el("rect", { x, y, width: w, height: h, rx: 2, fill: colors.lit }));
 }
 
 function render() {

@@ -170,11 +170,12 @@ private fun DrawScope.drawSettlement(days: Int, colors: AnoikoColors, fade: Floa
             ShapeKind.HILL -> drawOval(colors.raised.copy(alpha = fade), at, size)
         }
     }
-    // Small details, one more every 100 days between levels: lit lamps along the ground.
-    LAMPS.take(Settlement.details(days)).forEach { drawCircle(colors.lit.copy(alpha = fade), radius = 1.8f, center = it) }
+    // Small details, one more every 100 days between levels: a lit window in your own house.
+    SettlementScene.windows(Settlement.level(days)).take(Settlement.details(days)).forEach { w ->
+        drawRoundRect(colors.lit.copy(alpha = fade), Offset(w.x, w.y), Size(w.w, w.h), CornerRadius(2f))
+    }
 }
 
-private val LAMPS = listOf(Offset(20f, 207f), Offset(240f, 207f), Offset(78f, 207f), Offset(186f, 207f))
 
 /**
  * What the wall last showed. The screen that owns the wall keeps one, so the wall can tell that the

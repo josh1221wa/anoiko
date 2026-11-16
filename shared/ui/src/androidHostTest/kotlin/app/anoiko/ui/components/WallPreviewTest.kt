@@ -102,13 +102,15 @@ class WallPreviewTest {
             }
 
         val milestones = Milestones.ALL.joinToString(",", "[", "]") { "{\"name\":\"${it.name}\",\"days\":${it.days},\"stage\":\"${it.stage}\"}" }
-        val lamps = "[[20,207],[240,207],[78,207],[186,207]]"
+        val windows = (1..10).joinToString(",", "{", "}") { level ->
+            "\"$level\":" + SettlementScene.windows(level).joinToString(",", "[", "]") { b -> "[${num(b.x)},${num(b.y)},${num(b.w)},${num(b.h)}]" }
+        }
 
         return buildString {
             append("{\"scene\":{\"w\":${num(House.SCENE_WIDTH)},\"h\":${num(House.SCENE_HEIGHT)},\"ground\":${num(House.GROUND)}},")
             append("\"maxDay\":$maxDay,")
             append("\"colors\":{\"night\":${colorsJson(Night)},\"parchment\":${colorsJson(Parchment)}},")
-            append("\"milestones\":$milestones,\"labels\":$labels,\"lamps\":$lamps,")
+            append("\"milestones\":$milestones,\"labels\":$labels,\"windows\":$windows,")
             append("\"timeline\":${timeline.joinToString(",", "[", "]")},")
             append("\"plans\":${plans.entries.joinToString(",", "{", "}") { (key, json) -> "\"$key\":$json" }},")
             append("\"settlement\":$settlement}")
