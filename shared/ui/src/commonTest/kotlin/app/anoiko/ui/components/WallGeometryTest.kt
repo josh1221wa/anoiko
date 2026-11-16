@@ -114,6 +114,21 @@ class WallGeometryTest {
     }
 
     @Test
+    fun noWallStoneTouchesTheArch() {
+        listOf(60, 89, 90, 179, 180, 364, 365, 547).forEach { days ->
+            val l = layout(days)
+            l.archStones.forEach { arch ->
+                // The stones are turned, so test against a box a little larger than the stone itself.
+                val reach = arch.block.w.coerceAtLeast(arch.block.h) / 2f
+                val cx = arch.block.x + arch.block.w / 2f
+                val cy = arch.block.y + arch.block.h / 2f
+                val zone = Block(cx - reach, cy - reach, 2 * reach, 2 * reach)
+                assertTrue(l.stones.none { it.block.overlaps(zone) }, "a stone touches the arch at day $days")
+            }
+        }
+    }
+
+    @Test
     fun theRoofComesAtOneEightyAsFiveNarrowingSteps() {
         assertEquals(emptyList(), layout(179).roofSteps)
         val steps = layout(180).roofSteps

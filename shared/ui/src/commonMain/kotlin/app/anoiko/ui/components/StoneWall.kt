@@ -43,7 +43,7 @@ private fun DrawScope.drawHouse(layout: WallLayout, colors: AnoikoColors, showTo
     layout.roofSteps.forEach { step ->
         drawRoundRect(roofColor, Offset(step.x, step.y), Size(step.w, step.h), CornerRadius(step.h * 0.25f))
     }
-    layout.chimney?.let { drawRoundRect(roofColor, Offset(it.x, it.y), Size(it.w, it.h), CornerRadius(it.w * 0.2f)) }
+    layout.chimney?.let { drawRoundRect(colors.stoneA, Offset(it.x, it.y), Size(it.w, it.h), CornerRadius(it.w * 0.2f)) }
 
     layout.opening?.let { door ->
         if (layout.stage >= WallStage.HOME) {
@@ -89,7 +89,7 @@ private fun DrawScope.drawHouse(layout: WallLayout, colors: AnoikoColors, showTo
  * around it is quieter. Pieces are simple shapes on a unit of one tenth of the height.
  */
 private fun DrawScope.drawSettlement(days: Int, colors: AnoikoColors, gap: Float) {
-    val u = size.height / 10f
+    val u = size.height / 12f
     val ground = size.height
     val pieces = Settlement.pieces(days)
     val wall = colors.stoneB
@@ -99,11 +99,14 @@ private fun DrawScope.drawSettlement(days: Int, colors: AnoikoColors, gap: Float
     pieces.filter { !it.behind && it.piece != Piece.SMOKE }.forEach { drawPiece(it, size.width * it.x, ground, u, wall, roof) }
 
     // Your house, in the middle, with its finished plan of 365 stones.
-    val houseWidth = size.width * 0.34f
-    val houseHeight = size.height * 0.78f
+    val houseWidth = size.width * 0.30f
+    val houseHeight = size.height * 0.72f
     val house = WallGeometry.compute(houseWidth, houseHeight, 365, gap * 0.6f)
     val left = (size.width - houseWidth) / 2f
     val top = ground - houseHeight
+    // An opaque wall behind the stones, so nothing built behind the house shows through the gaps.
+    val wallTop = house.stones.minOfOrNull { it.block.y } ?: (houseHeight * 0.3f)
+    drawRect(colors.background, Offset(left, top + wallTop - gap * 0.3f), Size(houseWidth, houseHeight - wallTop + gap * 0.3f))
     translate(left, top) { drawHouse(house, colors, showToday = false) }
 
     // Details added every 100 days: small lamps along the front of the house.

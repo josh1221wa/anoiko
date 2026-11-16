@@ -122,7 +122,8 @@ fun TodayScreen(
 
             StoneWall(
                 days = state.days,
-                modifier = Modifier.fillMaxWidth().padding(top = 28.dp).height(160.dp),
+                // A house has more to show than a few courses, so it gets more room.
+                modifier = Modifier.fillMaxWidth().padding(top = 28.dp).height(if (state.days >= 60) 230.dp else 160.dp),
             )
 
             Row(
@@ -145,7 +146,8 @@ fun TodayScreen(
             visible = state.canUndoReset,
             enter = fadeIn(),
             exit = fadeOut(),
-            modifier = Modifier.align(Alignment.BottomCenter).padding(16.dp),
+            // Above "I feel an urge" and "Reset counter", so it never covers them.
+            modifier = Modifier.align(Alignment.BottomCenter).padding(start = 16.dp, end = 16.dp, bottom = UNDO_BAR_LIFT),
         ) {
             UndoBar(onUndo = onUndoReset)
         }
@@ -299,3 +301,6 @@ private fun MilestoneSheet(moment: MilestoneMomentUi, onKeepBuilding: () -> Unit
         }
     }
 }
+
+/** The two buttons at the bottom of Today are about this tall together, plus their spacing. */
+private val UNDO_BAR_LIFT = 128.dp

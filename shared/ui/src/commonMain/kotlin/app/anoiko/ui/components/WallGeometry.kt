@@ -6,6 +6,7 @@ import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.floor
 import kotlin.math.sin
+import kotlin.math.sqrt
 
 /**
  * How the wall looks at a given day (design: "The wall grows into a house"). One stone is still
@@ -108,13 +109,17 @@ object WallGeometry {
             val stoneW = (width - gap * (cols - 0.5f)) / (cols + 0.5f)
             val stoneH = stoneW * 0.55f
             val rows = floor((wallHeight + gap) / (stoneH + gap)).toInt().coerceAtLeast(1)
+            // The arch is a half ring over the doorway; its stones need room too.
+            val archClear = opening?.let { archClearance(it, stoneW, stoneH, gap) }
             slots = buildList {
                 for (row in 0 until rows) {
                     val offset = if (row % 2 == 1) (stoneW + gap) / 2f else 0f
                     val y = wallTop + wallHeight - (row + 1) * stoneH - row * gap
                     for (col in 0 until cols) {
                         val block = Block(offset + col * (stoneW + gap), y, stoneW, stoneH)
-                        if (keepClear == null || !block.overlaps(keepClear)) add(block)
+                        val blocked = (keepClear != null && block.overlaps(keepClear)) ||
+                            (archClear != null && archClear.hits(block))
+                        if (!blocked) add(block)
                     }
                 }
             }
@@ -137,6 +142,23 @@ object WallGeometry {
             chimney = if (stage >= WallStage.HOME) Block(width * 0.70f, 0f, width * 0.07f, roofHeight * 0.62f) else null,
             overflow = stones.size < total,
         )
+    }
+
+    /** The half disc over the doorway that wall stones must stay out of. */
+    private class ArchClearance(val cx: Float, val cy: Float, val radius: Float) {
+        fun hits(b: Block): Boolean {
+            if (b.y >= cy) return false // below the top of the doorway: the doorway rectangle handles it
+            val dx = maxOf(b.x - cx, 0f, cx - b.right)
+            val dy = maxOf(b.y - cy, 0f, cy - b.bottom)
+            return dx * dx + dy * dy < radius * radius
+        }
+    }
+
+    private fun archClearance(opening: Block, stoneW: Float, stoneH: Float, gap: Float): ArchClearance {
+        val ringRadius = opening.w / 2f + stoneH * 0.5f
+        val size = maxOf(stoneH, 2f)
+        val halfStone = sqrt((stoneW * 1.1f) * (stoneW * 1.1f) + (size * 1.35f) * (size * 1.35f)) / 2f // the keystone is the biggest
+        return ArchClearance(opening.x + opening.w / 2f, opening.y, ringRadius + halfStone + gap / 2f)
     }
 
     /** Seven stones along a half circle over the doorway. The middle one is the keystone from day 90. */
@@ -186,11 +208,11 @@ object Settlement {
         val level = level(days)
         return buildList {
             if (level >= 1) add(Placed(Piece.SMOKE, 0.5f))
-            if (level >= 2) { add(Placed(Piece.HOUSE_SMALL, 0.14f)); add(Placed(Piece.HOUSE_SMALL, 0.86f)) }
-            if (level >= 3) { add(Placed(Piece.WELL, 0.30f)); add(Placed(Piece.HOUSE_SMALL, 0.70f, behind = true)) }
+            if (level >= 2) { add(Placed(Piece.HOUSE_SMALL, 0.10f)); add(Placed(Piece.HOUSE_SMALL, 0.92f)) }
+            if (level >= 3) { add(Placed(Piece.WELL, 0.31f)); add(Placed(Piece.HOUSE_SMALL, 0.72f, behind = true)) }
             if (level >= 4) add(Placed(Piece.MARKET, 0.76f))
             if (level >= 5) add(Placed(Piece.BELL_TOWER, 0.22f))
-            if (level >= 6) { add(Placed(Piece.TOWN_WALL, 0.5f, behind = true)); add(Placed(Piece.GATE, 0.93f)) }
+            if (level >= 6) { add(Placed(Piece.TOWN_WALL, 0.5f, behind = true)); add(Placed(Piece.GATE, 0.93f, behind = true)) }
             if (level >= 7) { add(Placed(Piece.HILL, 0.5f, behind = true)); add(Placed(Piece.WATCHTOWER, 0.5f, behind = true)) }
             if (level >= 8) add(Placed(Piece.HILL_WALLS, 0.5f, behind = true))
             if (level >= 9) add(Placed(Piece.THEATRE_SEATS, 0.08f, behind = true))
