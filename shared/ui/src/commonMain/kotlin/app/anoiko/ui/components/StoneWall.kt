@@ -63,7 +63,7 @@ fun StoneWall(days: Int, modifier: Modifier = Modifier, memory: WallMemory = rem
                 fallingFrom = -1
             }
             WallMotion.SETTLE -> {
-                // Today's stone sets: a gentle fill, no sound.
+                // A newly laid stone sets: a gentle fill, no sound.
                 settle.snapTo(0f)
                 settle.animateTo(1f, tween(SETTLE_MILLIS, easing = LinearEasing))
             }
@@ -96,7 +96,7 @@ private fun DrawScope.draw(days: Int, colors: AnoikoColors, pixel: Float, settle
         // The whole settlement settles down and fades together.
         translate(0f, fall * fall * 60f) { drawSettlement(days, colors, 1f - fall) }
     } else {
-        drawHouse(House.compute(days), colors, pixel, settleIndex = days - 1, settle = settle, fall = fall)
+        drawHouse(House.compute(days), colors, pixel, settleIndex = House.stonesAt(days) - 1, settle = settle, fall = fall)
     }
 }
 
@@ -134,11 +134,6 @@ private fun DrawScope.drawHouse(plan: HousePlan, colors: AnoikoColors, pixel: Fl
                         colors.gold.copy(alpha = fade), Offset(b.x, b.y), Size(b.w, b.h), radius,
                         style = Stroke(1.5f * pixel),
                     )
-                    // The spots still to fill, drawn faintly so the whole house can be seen.
-                    StoneState.WAITING -> drawRoundRect(
-                        colors.seam.copy(alpha = fade), Offset(b.x, b.y), Size(b.w, b.h), radius,
-                        style = Stroke(pixel),
-                    )
                 }
             }
         }
@@ -170,10 +165,6 @@ private fun DrawScope.drawSettlement(days: Int, colors: AnoikoColors, fade: Floa
             ShapeKind.HILL -> drawOval(colors.raised.copy(alpha = fade), at, size)
         }
     }
-    // Small details, one more every 100 days between levels: a lit window in your own house.
-    SettlementScene.windows(Settlement.level(days)).take(Settlement.details(days)).forEach { w ->
-        drawRoundRect(colors.lit.copy(alpha = fade), Offset(w.x, w.y), Size(w.w, w.h), CornerRadius(2f))
-    }
 }
 
 
@@ -192,10 +183,13 @@ class WallMemory {
 enum class WallMotion { NONE, FALL, SETTLE }
 
 object WallMotions {
-    /** A reset brings the wall down; one more day sets today's stone; anything else (Undo, a restore) just shows the new wall. */
+    /**
+     * A reset brings the wall down. A new day that adds a stone sets it with a gentle fill; a day that
+     * adds none changes nothing you can see (after the first 30 days a stone comes every few days).
+     */
     fun between(before: Int, after: Int): WallMotion = when {
         after < before -> WallMotion.FALL
-        after == before + 1 -> WallMotion.SETTLE
+        after > before && House.stonesAt(after) == House.stonesAt(before) + 1 -> WallMotion.SETTLE
         else -> WallMotion.NONE
     }
 }

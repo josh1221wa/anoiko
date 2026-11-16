@@ -55,37 +55,33 @@ class WallPreviewTest {
         ShapeKind.HILL -> "H"
     }
 
-    private fun planJson(plan: HousePlan): String {
-        val glow = plan.doorGlow?.let { "[${num(it.x)},${num(it.y)},${num(it.w)},${num(it.h)}]" } ?: "null"
-        val slots = plan.stones.joinToString(",", "[", "]") { s ->
-            val b = s.block
-            "[${num(b.x)},${num(b.y)},${num(b.w)},${num(b.h)},${num(s.rotationDegrees)},\"${kindCode(s.kind)}\"]"
-        }
-        return "{\"glow\":$glow,\"slots\":$slots}"
+    private fun slotsJson(slots: List<House.PlanSlot>): String = slots.joinToString(",", "[", "]") { s ->
+        val b = s.block
+        "[${num(b.x)},${num(b.y)},${num(b.w)},${num(b.h)},${num(s.rotation)},\"${kindCode(s.kind)}\"]"
     }
 
-    /** Everything the page needs, computed by calling the app's code for every day. */
+    /** Everything the page needs, computed by calling the app's code. */
     private fun dataJson(): String {
         val maxDay = 4_100
-        val plans = linkedMapOf<String, String>()
-        val timeline = ArrayList<String>()
-        var last: List<Any> = emptyList()
+        val finished = 365
 
-        plans["COURSES:9"] = planJson(House.compute(59)) // 60 spots: every day before 60 shows a prefix of them
+        // Which drawing (or settlement level) each stretch of days uses.
+        val timeline = ArrayList<String>()
+        var last = ""
         for (day in 0..maxDay) {
             val stage = WallStages.at(day)
-            val entry: List<Any> = if (stage == WallStage.SETTLEMENT) {
-                listOf("SETTLEMENT", Settlement.level(day), Settlement.details(day))
-            } else {
-                val plan = House.compute(day)
-                if (stage != WallStage.COURSES) plans.getOrPut("${plan.stage}:${plan.columns}") { planJson(plan) }
-                listOf(stage.name, if (stage == WallStage.COURSES) 9 else plan.columns, 0)
-            }
+            val param = if (stage == WallStage.SETTLEMENT) Settlement.level(day).toString() else "\"${House.planKindAt(day).name}\""
+            val entry = "\"${stage.name}\",$param"
             if (entry != last) {
-                timeline += "[$day,\"${entry[0]}\",${entry[1]},${entry[2]}]"
+                timeline += "[$day,$entry]"
                 last = entry
             }
         }
+
+        // The stones laid on each day of the first year; every later day shows the finished house.
+        val counts = (0..finished).joinToString(",", "[", "]") { House.stonesAt(it).toString() }
+        val plans = PlanKind.entries.joinToString(",", "{", "}") { kind -> "\"${kind.name}\":${slotsJson(House.slotsOf(kind))}" }
+        val glow = House.compute(finished).doorGlow!!.let { "[${num(it.x)},${num(it.y)},${num(it.w)},${num(it.h)}]" }
 
         val settlement = (1..10).joinToString(",", "{", "}") { level ->
             "\"$level\":" + SettlementScene.shapes(level).joinToString(",", "[", "]") { s ->
@@ -94,25 +90,22 @@ class WallPreviewTest {
             }
         }
 
-        // The screen-reader description of each stage, with the day count left as {n}.
-        val labels = listOf(0 to "COURSES", 60 to "ARCH", 90 to "KEYSTONE", 180 to "ROOF", 365 to "HOME", 548 to "SETTLEMENT")
+        // The screen-reader description of each stage, with its number (stones, or days in the settlement) left as {n}.
+        val labels = listOf(14 to "COURSES", 60 to "ARCH", 90 to "KEYSTONE", 180 to "ROOF", 365 to "HOME", 548 to "SETTLEMENT")
             .joinToString(",", "{", "}") { (day, stage) ->
-                val sample = if (day == 0) 14 else day // a plain count to find and replace
-                "\"$stage\":\"${WallStages.describe(sample).replace(sample.toString(), "{n}")}\""
+                val number = if (stage == "SETTLEMENT") day else House.stonesAt(day)
+                "\"$stage\":\"${WallStages.describe(day).replaceFirst(number.toString(), "{n}")}\""
             }
 
         val milestones = Milestones.ALL.joinToString(",", "[", "]") { "{\"name\":\"${it.name}\",\"days\":${it.days},\"stage\":\"${it.stage}\"}" }
-        val windows = (1..10).joinToString(",", "{", "}") { level ->
-            "\"$level\":" + SettlementScene.windows(level).joinToString(",", "[", "]") { b -> "[${num(b.x)},${num(b.y)},${num(b.w)},${num(b.h)}]" }
-        }
 
         return buildString {
             append("{\"scene\":{\"w\":${num(House.SCENE_WIDTH)},\"h\":${num(House.SCENE_HEIGHT)},\"ground\":${num(House.GROUND)}},")
-            append("\"maxDay\":$maxDay,")
+            append("\"maxDay\":$maxDay,\"finished\":$finished,")
             append("\"colors\":{\"night\":${colorsJson(Night)},\"parchment\":${colorsJson(Parchment)}},")
-            append("\"milestones\":$milestones,\"labels\":$labels,\"windows\":$windows,")
+            append("\"milestones\":$milestones,\"labels\":$labels,\"counts\":$counts,\"glow\":$glow,")
             append("\"timeline\":${timeline.joinToString(",", "[", "]")},")
-            append("\"plans\":${plans.entries.joinToString(",", "{", "}") { (key, json) -> "\"$key\":$json" }},")
+            append("\"plans\":$plans,")
             append("\"settlement\":$settlement}")
         }
     }
@@ -147,9 +140,18 @@ class WallPreviewTest {
     @Test
     fun theDataHasEverythingThePageNeeds() {
         val data = dataJson()
-        listOf("\"night\"", "\"parchment\"", "\"COURSES:9\"", "\"HOME:", "\"settlement\":{\"1\":", "\"10\":", "Parthenon").forEach {
+        listOf("\"night\"", "\"parchment\"", "\"COURSES\":[", "\"ARCH_WALL\":[", "\"ROOFED\":[", "\"HOME\":[", "\"counts\":[0,1,2,", "\"settlement\":{\"1\":", "\"10\":", "Parthenon").forEach {
             assertTrue(data.contains(it), "missing $it")
         }
-        assertTrue(data.length < 2_500_000, "the page data is ${data.length} characters; it should stay small")
+        assertTrue(data.length < 500_000, "the page data is ${data.length} characters; it should stay small")
+    }
+
+    @Test
+    fun theStoneCountsRunUpToTheFinishedHouse() {
+        val data = dataJson()
+        val counts = data.substringAfter("\"counts\":[").substringBefore("]").split(",").map { it.toInt() }
+        assertEquals(366, counts.size)
+        assertEquals(80, counts.last())
+        assertEquals(counts.sorted(), counts)
     }
 }

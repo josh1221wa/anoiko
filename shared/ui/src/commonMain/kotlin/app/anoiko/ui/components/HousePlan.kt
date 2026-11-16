@@ -4,12 +4,11 @@ package app.anoiko.ui.components
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.hypot
-import kotlin.math.roundToInt
 import kotlin.math.sin
 
 /**
- * How the wall looks at a given day (design/mockups, "The wall grows into a house"). One stone is
- * still one clean day; the stage only decides which parts of the house have appeared.
+ * Which picture of the wall a day belongs to (design/mockups, "The wall grows into a house"). Each
+ * stage starts on its milestone day with exactly the mockup's drawing.
  */
 enum class WallStage {
     /** Courses only, until day 60. */
@@ -37,13 +36,16 @@ object WallStages {
     }
 
     /** What a screen reader says about the wall. */
-    fun describe(days: Int): String = when (at(days)) {
-        WallStage.COURSES -> "Wall of $days stones"
-        WallStage.ARCH -> "Wall of $days stones with an arched doorway"
-        WallStage.KEYSTONE -> "Wall of $days stones with an arched doorway and its keystone"
-        WallStage.ROOF -> "House of $days stones with a roof"
-        WallStage.HOME -> "House of $days stones with a chimney and a lit doorway"
-        WallStage.SETTLEMENT -> "Your house and the settlement that has grown around it, after $days days"
+    fun describe(days: Int): String {
+        val stones = House.stonesAt(days)
+        return when (at(days)) {
+            WallStage.COURSES -> "Wall of $stones stones"
+            WallStage.ARCH -> "Wall of $stones stones with an arched doorway"
+            WallStage.KEYSTONE -> "Wall of $stones stones with an arched doorway and its keystone"
+            WallStage.ROOF -> "House of $stones stones with a roof"
+            WallStage.HOME -> "House of $stones stones with a chimney and a lit doorway"
+            WallStage.SETTLEMENT -> "Your house and the settlement that has grown around it, after $days days"
+        }
     }
 }
 
@@ -56,176 +58,171 @@ data class Block(val x: Float, val y: Float, val w: Float, val h: Float) {
 
 enum class StoneKind { WALL, ARCH, KEYSTONE, ROOF, CHIMNEY }
 
-/**
- * A stone is laid (a clean day), today's (the next day, outlined), or still a spot in the plan that
- * later days will fill (drawn faintly).
- */
-enum class StoneState { LAID, TODAY, WAITING }
+/** A stone is laid, or it is the next one to be laid (outlined). Spots further on are not drawn. */
+enum class StoneState { LAID, TODAY }
 
 class PlanStone(val block: Block, val rotationDegrees: Float, val kind: StoneKind, val state: StoneState)
+
+/** The drawing a plan is filled from. Each one contains the one before it, so the wall only ever grows. */
+enum class PlanKind {
+    /** Plain courses, as many as the days need. */
+    COURSES,
+    /** The wall with its arched opening, up to the keystone: the Arch card's drawing, plus the row above. */
+    ARCH_WALL,
+    /** The same wall with the keystone set and a roof of stones. */
+    ROOFED,
+    /** The finished house: the chimney as well. */
+    HOME,
+}
 
 /** The house for one day, in the mockup's 260 × 220 scene units. */
 class HousePlan(
     val stage: WallStage,
-    /** The columns in a full row at the mockup's size: 9, or more as stones shrink. */
-    val columns: Int,
+    val kind: PlanKind,
+    /** Stones laid at this day. */
+    val laid: Int,
+    /** The laid stones, then the next one outlined while the plan still has room. */
     val stones: List<PlanStone>,
     /** The warm glow of the lit doorway, from day 365. */
     val doorGlow: Block?,
-) {
-    val laid: Int get() = stones.count { it.state == StoneState.LAID }
-}
+)
 
 /**
- * The house plan, ported from the Stages mockup. A fixed silhouette (wall with an arched opening,
- * stepped roof, chimney) is filled bottom-up, one stone per day. When the days outgrow its spots the
- * same house is drawn again with smaller stones, so each new stone fills the next spot and the
- * house always fits.
+ * The house plan, from the Stages mockup: a wall with an arched opening, a stepped roof of stones and a
+ * two-stone chimney, drawn with the mockup's own stones (24 × 12) at every size of streak.
+ *
+ * The mockup's cards give the stone count at each milestone (14, 30, 47, 55, 78, 80). The wall is filled
+ * bottom-up and grows toward the next card across the days between, so each milestone arrives with its
+ * drawing finished: one stone a day for the first 30 days, then slower.
  */
 object House {
     const val SCENE_WIDTH = 260f
     const val SCENE_HEIGHT = 220f
     const val GROUND = 210f
 
-    private const val BASE_COLUMNS = 9
-    private const val WALL_WIDTH = 240f
+    /** (day, stones) from the mockup cards. The count grows in a straight line between them. */
+    private val ANCHORS = listOf(
+        0 to 0, 1 to 1, 3 to 3, 7 to 7, 14 to 14, 30 to 30, 60 to 47, 90 to 55, 180 to 78, 365 to 80,
+    )
+
+    /** How many stones are laid on [days]. */
+    fun stonesAt(days: Int): Int {
+        val d = days.coerceAtLeast(0)
+        val last = ANCHORS.last()
+        if (d >= last.first) return last.second
+        val i = ANCHORS.indexOfLast { it.first <= d }
+        val (d0, n0) = ANCHORS[i]
+        val (d1, n1) = ANCHORS[i + 1]
+        val span = d1 - d0
+        return n0 + (((n1 - n0) * (d - d0) * 2 + span) / (span * 2)) // rounded to the nearest stone
+    }
+
+    /** The drawing a day is filled into. */
+    fun planKindAt(days: Int): PlanKind = when {
+        days >= 180 -> PlanKind.HOME
+        days >= 90 -> PlanKind.ROOFED
+        days >= 60 -> PlanKind.ARCH_WALL
+        else -> PlanKind.COURSES
+    }
+
+    fun compute(days: Int): HousePlan {
+        val stage = WallStages.at(days).let { if (it == WallStage.SETTLEMENT) WallStage.HOME else it }
+        val kind = planKindAt(days)
+        val target = stonesAt(days)
+        val slots = if (kind == PlanKind.COURSES) courses(target + 1) else slotsOf(kind)
+        val laid = minOf(target, slots.size)
+        val stones = slots.take(minOf(laid + 1, slots.size)).mapIndexed { i, s ->
+            PlanStone(s.block, s.rotation, s.kind, if (i < laid) StoneState.LAID else StoneState.TODAY)
+        }
+        val glow = if (days >= 365) Block(OPENING_LEFT, 123f, OPENING_RIGHT - OPENING_LEFT, GROUND - 123f) else null
+        return HousePlan(stage, kind, laid, stones, glow)
+    }
+
+    /** Every spot of a finished drawing, in the order they are filled. */
+    fun slotsOf(kind: PlanKind): List<PlanSlot> = when (kind) {
+        PlanKind.COURSES -> courses(60)
+        PlanKind.ARCH_WALL -> wallAndArch(keystoneSet = false)
+        PlanKind.ROOFED -> wallAndArch(keystoneSet = true) + roof()
+        PlanKind.HOME -> wallAndArch(keystoneSet = true) + roof() + chimney()
+    }
+
+    class PlanSlot(val block: Block, val rotation: Float, val kind: StoneKind)
+
+
+    // ---- The mockup's geometry (24 x 12 stones, 3 apart, a wall 240 wide from x = 10) ------------------
+
+    private const val STONE_W = 24f
+    private const val STONE_H = 12f
+    private const val PITCH = 27f
+    private const val ROW_STEP = 15f
     private const val WALL_LEFT = 10f
+    private const val COLUMNS = 9
     private const val CENTRE_X = 130f
     private const val ARCH_CENTRE_Y = 153f
     private const val ARCH_RADIUS = 36f
     private const val OPENING_LEFT = 100f
     private const val OPENING_RIGHT = 160f
     private const val OPENING_TOP = 150f
+    private const val RING_CLEARANCE = 46f
     private const val CHIMNEY_X = 176f
     private val ROOF_ROWS = intArrayOf(8, 6, 5, 3, 1)
-    private const val MAX_COLUMNS = 90
 
-    /** Stones are measured at the mockup's size (24 × 12, 3 apart) and shrink with the column count. */
-    private class Grid(val columns: Int) {
-        val pitch = WALL_WIDTH / (columns - 1f / 9f)
-        val width = pitch * 8f / 9f
-        val height = width / 2f
-        val gap = pitch - width
-        val rowStep = height + gap
-        val shrink = BASE_COLUMNS.toFloat() / columns
+    private fun rowTop(row: Int) = GROUND - (row + 1) * ROW_STEP + 3f
 
-        fun rowTop(row: Int) = GROUND - (row + 1) * rowStep + gap
+    private fun wallRow(row: Int): List<PlanSlot> {
+        val odd = row % 2 == 1
+        val count = if (odd) COLUMNS - 1 else COLUMNS
+        val left = WALL_LEFT + if (odd) PITCH / 2f else 0f
+        return (0 until count).map { PlanSlot(Block(left + it * PITCH, rowTop(row), STONE_W, STONE_H), 0f, StoneKind.WALL) }
     }
 
-    fun compute(days: Int): HousePlan {
-        val stage = WallStages.at(days).let { if (it == WallStage.SETTLEMENT) WallStage.HOME else it }
-        if (stage == WallStage.COURSES) return courses(days)
-
-        var columns = BASE_COLUMNS
-        while (build(stage, columns).size < days + 1 && columns < MAX_COLUMNS) columns++
-        return planFor(stage, columns, days)
-    }
-
-    /** The house at a fixed size, for [days] laid stones. [compute] picks the size; tests pin it. */
-    internal fun planFor(stage: WallStage, columns: Int, days: Int): HousePlan {
-        if (stage == WallStage.COURSES) return courses(days)
-        val slots = build(stage, columns)
-        return HousePlan(
-            stage = stage,
-            columns = columns,
-            stones = slots.mapIndexed { i, s -> PlanStone(s.block, s.rotation, s.kind, stateOf(i, days)) },
-            doorGlow = if (stage >= WallStage.HOME) Block(OPENING_LEFT, 123f, OPENING_RIGHT - OPENING_LEFT, GROUND - 123f) else null,
-        )
-    }
-
-    /** The spots of the full house for [stage], at [columns] stones across, in the order days fill them. */
-    fun slotsAt(stage: WallStage, columns: Int): Int = build(stage, columns).size
-
-    private fun stateOf(index: Int, days: Int) = when {
-        index < days -> StoneState.LAID
-        index == days -> StoneState.TODAY
-        else -> StoneState.WAITING
-    }
-
-    /** Before day 60 the wall is plain courses, as many as the days need. */
-    private fun courses(days: Int): HousePlan {
-        val grid = Grid(BASE_COLUMNS)
-        val stones = ArrayList<PlanStone>()
+    /** Plain courses: nine stones, then eight half a stone in, and so on. [count] stones in all. */
+    private fun courses(count: Int): List<PlanSlot> {
+        val slots = ArrayList<PlanSlot>()
         var row = 0
-        while (stones.size < days + 1) {
-            val odd = row % 2 == 1
-            val count = if (odd) BASE_COLUMNS - 1 else BASE_COLUMNS
-            val left = WALL_LEFT + if (odd) grid.pitch / 2f else 0f
-            for (i in 0 until count) {
-                if (stones.size >= days + 1) break
-                stones += PlanStone(
-                    Block(left + i * grid.pitch, grid.rowTop(row), grid.width, grid.height),
-                    0f, StoneKind.WALL, stateOf(stones.size, days),
-                )
-            }
-            row++
-        }
-        return HousePlan(WallStage.COURSES, BASE_COLUMNS, stones, null)
-    }
-
-    private class Slot(val block: Block, val rotation: Float, val kind: StoneKind)
-
-    private fun build(stage: WallStage, columns: Int): List<Slot> {
-        val grid = Grid(columns)
-        val slots = ArrayList<Slot>()
-        val wallRows = ((if (stage == WallStage.ARCH) 7 else 8) * columns / BASE_COLUMNS.toFloat()).roundToInt()
-        val ringClearance = ARCH_RADIUS + 10f * grid.shrink
-
-        for (row in 0 until wallRows) {
-            val odd = row % 2 == 1
-            val count = if (odd) columns - 1 else columns
-            val left = WALL_LEFT + if (odd) grid.pitch / 2f else 0f
-            for (i in 0 until count) {
-                val block = Block(left + i * grid.pitch, grid.rowTop(row), grid.width, grid.height)
-                if (stage >= WallStage.ARCH && isCut(block, ringClearance)) continue
-                slots += Slot(block, 0f, StoneKind.WALL)
-            }
-        }
-
-        if (stage >= WallStage.ARCH) {
-            val count = oddAtLeast7((7 * columns / BASE_COLUMNS.toFloat()).roundToInt())
-            for (j in 0 until count) {
-                val angle = 180.0 - 180.0 * j / (count - 1)
-                val rad = angle * PI / 180.0
-                val cx = CENTRE_X + ARCH_RADIUS * cos(rad).toFloat()
-                val cy = ARCH_CENTRE_Y - ARCH_RADIUS * sin(rad).toFloat()
-                val isKey = stage >= WallStage.KEYSTONE && j == count / 2
-                val w = (if (isKey) 14f else 12f) * grid.shrink
-                val h = (if (isKey) 17f else 13f) * grid.shrink
-                slots += Slot(
-                    Block(cx - w / 2f, cy - h / 2f, w, h),
-                    (90.0 - angle).toFloat(),
-                    if (isKey) StoneKind.KEYSTONE else StoneKind.ARCH,
-                )
-            }
-        }
-
-        if (stage >= WallStage.ROOF) {
-            val roofRows = (5 * columns / BASE_COLUMNS.toFloat()).roundToInt()
-            for (j in 0 until roofRows) {
-                val base = ROOF_ROWS[minOf(ROOF_ROWS.size - 1, j * ROOF_ROWS.size / roofRows)]
-                val count = maxOf(1, (base * columns / BASE_COLUMNS.toFloat()).roundToInt())
-                val left = CENTRE_X - (count * grid.pitch - grid.gap) / 2f
-                for (i in 0 until count) {
-                    slots += Slot(Block(left + i * grid.pitch, grid.rowTop(wallRows + j), grid.width, grid.height), 0f, StoneKind.ROOF)
-                }
-            }
-            if (stage >= WallStage.HOME) {
-                // Two stones in the mockup: the top rows of the roof's right side.
-                for (j in (3 * roofRows / 5f).roundToInt() until roofRows) {
-                    slots += Slot(Block(CHIMNEY_X, grid.rowTop(wallRows + j), grid.width, grid.height), 0f, StoneKind.CHIMNEY)
-                }
-            }
-        }
-        return slots
+        while (slots.size < count) slots += wallRow(row++)
+        return slots.take(count)
     }
 
     /** The doorway, and the ring around the arch that wall stones keep out of. */
-    private fun isCut(block: Block, ringClearance: Float): Boolean {
+    private fun isCut(block: Block): Boolean {
         val centreY = block.y + block.h / 2f
         if (centreY >= OPENING_TOP) return block.right > OPENING_LEFT && block.x < OPENING_RIGHT
-        return hypot(block.x + block.w / 2f - CENTRE_X, centreY - ARCH_CENTRE_Y) < ringClearance
+        return hypot(block.x + block.w / 2f - CENTRE_X, centreY - ARCH_CENTRE_Y) < RING_CLEARANCE
     }
 
-    private fun oddAtLeast7(n: Int): Int = maxOf(7, if (n % 2 == 0) n + 1 else n)
+    private fun arch(keystoneSet: Boolean): List<PlanSlot> = (0 until 7).map { j ->
+        val angle = 180.0 - 30.0 * j
+        val rad = angle * PI / 180.0
+        val cx = CENTRE_X + ARCH_RADIUS * cos(rad).toFloat()
+        val cy = ARCH_CENTRE_Y - ARCH_RADIUS * sin(rad).toFloat()
+        val isKey = keystoneSet && j == 3
+        val w = if (isKey) 14f else 12f
+        val h = if (isKey) 17f else 13f
+        PlanSlot(Block(cx - w / 2f, cy - h / 2f, w, h), (90.0 - angle).toFloat(), if (isKey) StoneKind.KEYSTONE else StoneKind.ARCH)
+    }
+
+    /**
+     * Wall rows 0 to 6 around the doorway, then the arch (the Arch card: 47 stones), then the row above
+     * it (the Keystone card: 55). The keystone is set in parchment only once the whole wall is up.
+     */
+    private fun wallAndArch(keystoneSet: Boolean): List<PlanSlot> {
+        val slots = ArrayList<PlanSlot>()
+        for (row in 0..6) slots += wallRow(row).filter { !isCut(it.block) }
+        slots += arch(keystoneSet)
+        slots += wallRow(7).filter { !isCut(it.block) }
+        return slots
+    }
+
+    /** The stepped gable above the wall: 8, 6, 5, 3 and 1 stones, each row centred. */
+    private fun roof(): List<PlanSlot> = ROOF_ROWS.flatMapIndexed { j, count ->
+        val left = CENTRE_X - (count * PITCH - 3f) / 2f
+        (0 until count).map { PlanSlot(Block(left + it * PITCH, rowTop(8 + j), STONE_W, STONE_H), 0f, StoneKind.ROOF) }
+    }
+
+    /** Two stones beside the top of the roof. */
+    private fun chimney(): List<PlanSlot> = listOf(3, 4).map { j ->
+        PlanSlot(Block(CHIMNEY_X, rowTop(8 + j), STONE_W, STONE_H), 0f, StoneKind.CHIMNEY)
+    }
+
 }

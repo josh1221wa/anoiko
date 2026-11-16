@@ -9,40 +9,81 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-/** The numbers here were worked out by hand from the Stages mockup's drawing code (24 × 12 stones, 3 apart). */
+/** The numbers here come from the Stages mockup's cards: 24 × 12 stones, 3 apart, and 14, 30, 47, 55, 78 and 80 stones. */
 class HousePlanTest {
-    private val sampleDays = listOf(0, 1, 14, 30, 59, 60, 89, 90, 179, 180, 364, 365, 547)
-
     private fun close(expected: Float, actual: Float, what: String = "") = assertEquals(expected, actual, 0.01f, what)
+
+    private fun List<PlanStone>.laid() = filter { it.state == StoneState.LAID }
 
     private fun List<PlanStone>.ofKind(kind: StoneKind) = filter { it.kind == kind }
 
-    // ---- Stages ------------------------------------------------------------------------------
+    private val sampleDays = listOf(0, 1, 7, 14, 30, 45, 59, 60, 75, 89, 90, 135, 179, 180, 270, 364, 365, 547)
+
+    // ---- Stages and the stone count ----------------------------------------------------------
 
     @Test
     fun theWallGrowsIntoAHouseAtTheMilestoneDays() {
-        assertEquals(WallStage.COURSES, WallStages.at(0))
         assertEquals(WallStage.COURSES, WallStages.at(59))
         assertEquals(WallStage.ARCH, WallStages.at(60))
         assertEquals(WallStage.ARCH, WallStages.at(89))
         assertEquals(WallStage.KEYSTONE, WallStages.at(90))
-        assertEquals(WallStage.KEYSTONE, WallStages.at(179))
         assertEquals(WallStage.ROOF, WallStages.at(180))
         assertEquals(WallStage.ROOF, WallStages.at(364))
         assertEquals(WallStage.HOME, WallStages.at(365))
         assertEquals(WallStage.HOME, WallStages.at(547))
         assertEquals(WallStage.SETTLEMENT, WallStages.at(548))
-        assertEquals(WallStage.SETTLEMENT, WallStages.at(3650))
+    }
+
+    @Test
+    fun theStoneCountMatchesTheMockupCardsOnTheirDays() {
+        val cards = mapOf(0 to 0, 1 to 1, 3 to 3, 7 to 7, 14 to 14, 30 to 30, 60 to 47, 90 to 55, 180 to 78, 365 to 80)
+        cards.forEach { (day, stones) -> assertEquals(stones, House.stonesAt(day), "day $day") }
+        assertEquals(80, House.stonesAt(547))
+        assertEquals(80, House.stonesAt(100_000))
+    }
+
+    @Test
+    fun theFirstThirtyDaysLayOneStoneADay() {
+        (0..30).forEach { assertEquals(it, House.stonesAt(it), "day $it") }
+    }
+
+    @Test
+    fun afterThatTheWallGrowsTowardTheNextCardNeverShrinkingAndNeverFasterThanADay() {
+        (0 until 600).forEach { d ->
+            val step = House.stonesAt(d + 1) - House.stonesAt(d)
+            assertTrue(step in 0..1, "day $d to ${d + 1}: $step stones")
+        }
+    }
+
+    @Test
+    fun theSlowerPeriodsAddTheStonesTheCardsNeed() {
+        // 30 to 60: 17 stones; 60 to 90: 8; 90 to 180: the 23 stones of the roof; 180 to 365: the 2 of the chimney.
+        assertEquals(17, House.stonesAt(60) - House.stonesAt(30))
+        assertEquals(8, House.stonesAt(90) - House.stonesAt(60))
+        assertEquals(23, House.stonesAt(180) - House.stonesAt(90))
+        assertEquals(2, House.stonesAt(365) - House.stonesAt(180))
     }
 
     @Test
     fun screenReadersGetADescriptionForEveryStage() {
         assertEquals("Wall of 14 stones", WallStages.describe(14))
-        assertEquals("Wall of 60 stones with an arched doorway", WallStages.describe(60))
-        assertEquals("Wall of 90 stones with an arched doorway and its keystone", WallStages.describe(90))
-        assertEquals("House of 180 stones with a roof", WallStages.describe(180))
-        assertEquals("House of 365 stones with a chimney and a lit doorway", WallStages.describe(365))
+        assertEquals("Wall of 47 stones with an arched doorway", WallStages.describe(60))
+        assertEquals("Wall of 55 stones with an arched doorway and its keystone", WallStages.describe(90))
+        assertEquals("House of 78 stones with a roof", WallStages.describe(180))
+        assertEquals("House of 80 stones with a chimney and a lit doorway", WallStages.describe(365))
         assertTrue(WallStages.describe(900).startsWith("Your house and the settlement"))
+    }
+
+    @Test
+    fun eachDayBelongsToOneDrawing() {
+        assertEquals(PlanKind.COURSES, House.planKindAt(0))
+        assertEquals(PlanKind.COURSES, House.planKindAt(59))
+        assertEquals(PlanKind.ARCH_WALL, House.planKindAt(60))
+        assertEquals(PlanKind.ARCH_WALL, House.planKindAt(89))
+        assertEquals(PlanKind.ROOFED, House.planKindAt(90))
+        assertEquals(PlanKind.ROOFED, House.planKindAt(179))
+        assertEquals(PlanKind.HOME, House.planKindAt(180))
+        assertEquals(PlanKind.HOME, House.planKindAt(547))
     }
 
     // ---- Courses (before day 60) -------------------------------------------------------------
@@ -51,7 +92,7 @@ class HousePlanTest {
     fun theFirstCourseMatchesTheMockup() {
         // Mockup: 14 stones in 2 rows; the bottom row has 9 stones from x = 10 and the next 8 from x = 23.5.
         val plan = House.compute(14)
-        assertEquals(WallStage.COURSES, plan.stage)
+        assertEquals(PlanKind.COURSES, plan.kind)
         assertEquals(14, plan.laid)
         assertEquals(15, plan.stones.size)
         assertEquals(StoneState.TODAY, plan.stones.last().state)
@@ -65,172 +106,179 @@ class HousePlanTest {
     }
 
     @Test
-    fun courseStonesAreOneForEachDayAndNothingWaits() {
-        (0..59).forEach { days ->
-            val plan = House.compute(days)
-            assertEquals(days, plan.laid, "laid at day $days")
-            assertEquals(1, plan.stones.count { it.state == StoneState.TODAY })
-            assertEquals(0, plan.stones.count { it.state == StoneState.WAITING })
-            assertEquals(null, plan.doorGlow)
-        }
+    fun theFirstStoneIsJustAnOutlineOnTheGroundAtTheLeft() {
+        val only = House.compute(0).stones.single()
+        assertEquals(StoneState.TODAY, only.state) // mockup 07
+        close(10f, only.block.x)
+        close(House.GROUND, only.block.bottom)
     }
 
     @Test
-    fun theWallGainsARowAboutEveryEightOrNineDays() {
+    fun theWallGainsARowAboutEveryEightOrNineStones() {
         fun rows(days: Int) = House.compute(days).stones.map { it.block.y }.distinct().size
         assertEquals(1, rows(0))
         assertEquals(2, rows(14)) // the mockup's first course
         assertEquals(4, rows(30)) // the mockup's wall
-        assertEquals(7, rows(59))
+        assertEquals(6, rows(59)) // 46 stones and the next outlined
+    }
+
+    // ---- The cards at their milestone ----------------------------------------------------------
+
+    @Test
+    fun theSpotsInEachDrawingMatchTheMockup() {
+        assertEquals(55, House.slotsOf(PlanKind.ARCH_WALL).size)  // 47 of the Arch card + the row above
+        assertEquals(78, House.slotsOf(PlanKind.ROOFED).size)     // + 8, 6, 5, 3 and 1 roof stones
+        assertEquals(80, House.slotsOf(PlanKind.HOME).size)       // + 2 chimney stones
     }
 
     @Test
-    fun theFirstStoneOfTheStreakSitsOnTheGroundAtTheLeft() {
-        val only = House.compute(0).stones.single()
-        assertEquals(StoneState.TODAY, only.state)
-        close(10f, only.block.x)
-        close(House.GROUND, only.block.bottom, "sits on the ground line")
-    }
-
-    // ---- The full house at the mockup's size --------------------------------------------------
-
-    @Test
-    fun theSpotsInEachStageMatchTheMockup() {
-        // Wall rows minus the doorway and the ring around the arch, plus the arch, roof and chimney.
-        assertEquals(47, House.slotsAt(WallStage.ARCH, 9))      // 40 wall + 7 arch
-        assertEquals(55, House.slotsAt(WallStage.KEYSTONE, 9))  // 48 wall + 7 arch
-        assertEquals(78, House.slotsAt(WallStage.ROOF, 9))      // + 8, 6, 5, 3 and 1 roof stones
-        assertEquals(80, House.slotsAt(WallStage.HOME, 9))      // + 2 chimney stones
+    fun theFirstFortySevenStonesOfTheWallAreTheArchCard() {
+        val kinds = House.slotsOf(PlanKind.ARCH_WALL).map { it.kind }
+        assertEquals(List(40) { StoneKind.WALL }, kinds.take(40))        // rows 0 to 6 around the doorway
+        assertEquals(List(7) { StoneKind.ARCH }, kinds.subList(40, 47))   // the arch of seven stones
+        assertEquals(List(8) { StoneKind.WALL }, kinds.drop(47))          // then the row above
     }
 
     @Test
-    fun theWallLeavesAGapForTheDoorway() {
-        val plan = House.planFor(WallStage.KEYSTONE, 9, days = 54)
-        assertEquals(48, plan.stones.ofKind(StoneKind.WALL).size)
-        val doorway = Block(100f, 150f, 60f, 60f)
-        assertTrue(plan.stones.ofKind(StoneKind.WALL).none { it.block.overlaps(doorway) })
-    }
+    fun theArchCardAtDaySixty() {
+        val plan = House.compute(60)
+        assertEquals(47, plan.laid)
+        val laid = plan.stones.laid()
+        assertEquals(40, laid.ofKind(StoneKind.WALL).size)
+        assertEquals(7, laid.ofKind(StoneKind.ARCH).size)
+        assertEquals(0, laid.ofKind(StoneKind.KEYSTONE).size, "no keystone yet")
+        assertNull(plan.doorGlow)
 
-    @Test
-    fun theArchIsSevenStonesAndTheKeystoneIsSetApart() {
-        val arch = House.planFor(WallStage.ARCH, 9, days = 46)
-        assertEquals(7, arch.stones.ofKind(StoneKind.ARCH).size)
-        assertEquals(0, arch.stones.ofKind(StoneKind.KEYSTONE).size)
-
-        val plan = House.planFor(WallStage.KEYSTONE, 9, days = 54)
-        val ring = plan.stones.filter { it.kind == StoneKind.ARCH || it.kind == StoneKind.KEYSTONE }
-        assertEquals(7, ring.size)
-
-        // The left foot: centre (94, 153), 12 × 13, turned a quarter turn.
-        val foot = ring.first().block
-        close(88f, foot.x); close(146.5f, foot.y); close(12f, foot.w); close(13f, foot.h)
+        val ring = laid.filter { it.kind == StoneKind.ARCH }
+        // The left foot: centre (94, 153), 12 × 13, turned a quarter turn. The top stone is the same size as the rest.
+        close(88f, ring.first().block.x); close(146.5f, ring.first().block.y); close(12f, ring.first().block.w); close(13f, ring.first().block.h)
         close(-90f, ring.first().rotationDegrees)
-        // The keystone: centre (130, 117), 14 × 17, upright.
-        val key = plan.stones.ofKind(StoneKind.KEYSTONE).single()
+        close(124f, ring[3].block.x); close(110.5f, ring[3].block.y); close(12f, ring[3].block.w); close(13f, ring[3].block.h)
+        close(90f, ring.last().rotationDegrees)
+    }
+
+    @Test
+    fun theKeystoneCardAtDayNinety() {
+        val plan = House.compute(90)
+        assertEquals(55, plan.laid)
+        val key = plan.stones.laid().ofKind(StoneKind.KEYSTONE).single()
+        // The keystone: centre (130, 117), 14 × 17, upright, set in parchment.
         close(123f, key.block.x); close(108.5f, key.block.y); close(14f, key.block.w); close(17f, key.block.h)
         close(0f, key.rotationDegrees)
-        // The right foot mirrors the left.
-        close(90f, ring.last().rotationDegrees)
-        close(166f - 6f, ring.last().block.x)
+        assertEquals(48, plan.stones.laid().ofKind(StoneKind.WALL).size)
+        assertEquals(0, plan.stones.laid().ofKind(StoneKind.ROOF).size)
     }
 
     @Test
-    fun theArchSitsOverTheDoorwayAndWallStonesKeepOutOfIt() {
-        sampleDays.filter { it >= 60 }.forEach { days ->
-            val plan = House.compute(days)
-            val clearance = 36f + 10f * 9f / plan.columns
-            plan.stones.ofKind(StoneKind.WALL).forEach { wall ->
-                val cx = wall.block.x + wall.block.w / 2f
-                val cy = wall.block.y + wall.block.h / 2f
-                if (cy < 150f) assertTrue(hypot(cx - 130f, cy - 153f) >= clearance - 0.01f, "a wall stone is inside the arch at day $days")
-            }
-        }
+    fun theKeystoneLocksInOnTheNinetiethDayAndNotBefore() {
+        assertEquals(0, House.compute(89).stones.ofKind(StoneKind.KEYSTONE).size)
+        assertEquals(1, House.compute(90).stones.ofKind(StoneKind.KEYSTONE).size)
     }
 
     @Test
-    fun theRoofIsSteppedStonesInRowsOfEightSixFiveThreeAndOne() {
-        val plan = House.planFor(WallStage.HOME, 9, days = 79)
-        val roof = plan.stones.ofKind(StoneKind.ROOF)
+    fun theRoofCardAtDayOneEighty() {
+        val plan = House.compute(180)
+        assertEquals(78, plan.laid)
+        val roof = plan.stones.laid().ofKind(StoneKind.ROOF)
         assertEquals(23, roof.size)
         val rows = roof.groupBy { it.block.y }.toSortedMap(compareByDescending { it })
         assertEquals(listOf(8, 6, 5, 3, 1), rows.values.map { it.size })
         listOf(78f, 63f, 48f, 33f, 18f).zip(rows.keys.toList()).forEach { (expected, actual) -> close(expected, actual) }
-        // The bottom row is centred on the house: 8 stones from x = 23.5.
-        close(23.5f, rows.values.first().minOf { it.block.x })
+        close(23.5f, rows.values.first().minOf { it.block.x }) // the bottom row: 8 stones from x = 23.5
+        assertEquals(0, plan.stones.laid().ofKind(StoneKind.CHIMNEY).size)
     }
 
     @Test
-    fun theChimneyIsTwoStonesBesideTheTopOfTheRoof() {
-        val plan = House.planFor(WallStage.HOME, 9, days = 79)
-        val chimney = plan.stones.ofKind(StoneKind.CHIMNEY)
+    fun theHomeCardAtDayThreeSixtyFive() {
+        val plan = House.compute(365)
+        assertEquals(80, plan.laid)
+        val chimney = plan.stones.laid().ofKind(StoneKind.CHIMNEY)
         assertEquals(2, chimney.size)
         chimney.forEach { close(176f, it.block.x) }
         listOf(18f, 33f).zip(chimney.map { it.block.y }.sorted()).forEach { (expected, actual) -> close(expected, actual) }
-        assertEquals(0, House.planFor(WallStage.ROOF, 9, days = 77).stones.ofKind(StoneKind.CHIMNEY).size)
-    }
-
-    @Test
-    fun theDoorwayGlowsOnlyOnceTheHouseIsFinished() {
-        assertNull(House.compute(364).doorGlow)
-        val glow = assertNotNull(House.compute(365).doorGlow)
+        // Complete: nothing left to lay.
+        assertEquals(0, plan.stones.count { it.state == StoneState.TODAY })
+        // And the doorway glows.
+        val glow = assertNotNull(plan.doorGlow)
         close(100f, glow.x); close(123f, glow.y); close(60f, glow.w); close(87f, glow.h)
         assertEquals(House.GROUND, glow.bottom)
     }
 
     @Test
-    fun roofStonesAndChimneyAppearOnlyInTheirStages() {
-        assertEquals(0, House.compute(179).stones.ofKind(StoneKind.ROOF).size)
-        assertTrue(House.compute(180).stones.ofKind(StoneKind.ROOF).isNotEmpty())
-        assertEquals(0, House.compute(364).stones.ofKind(StoneKind.CHIMNEY).size)
-        assertTrue(House.compute(365).stones.ofKind(StoneKind.CHIMNEY).isNotEmpty())
-        assertEquals(0, House.compute(89).stones.ofKind(StoneKind.KEYSTONE).size)
-        assertEquals(1, House.compute(90).stones.ofKind(StoneKind.KEYSTONE).size)
+    fun theDoorwayGlowsOnlyOnceTheHouseIsFinished() {
+        assertNull(House.compute(364).doorGlow)
+        assertNotNull(House.compute(365).doorGlow)
+        assertNotNull(House.compute(547).doorGlow)
     }
 
-    // ---- One stone a day, and the house always fits ---------------------------------------------
+    @Test
+    fun theChimneyIsBuiltDuringTheSecondHalfOfTheFirstYear() {
+        assertEquals(0, House.compute(180).stones.laid().ofKind(StoneKind.CHIMNEY).size)
+        assertEquals(1, House.compute(270).stones.laid().ofKind(StoneKind.CHIMNEY).size)
+        assertEquals(2, House.compute(364).stones.laid().ofKind(StoneKind.CHIMNEY).size)
+    }
+
+    // ---- Growing, never shrinking -----------------------------------------------------------------
 
     @Test
-    fun everyDayFillsTheNextSpotAndTheRestWaitFaintly() {
-        sampleDays.filter { it >= 60 }.forEach { days ->
+    fun everyDayLaysExactlyTheCountedStonesAndNextOutlinesTheFollowingOne() {
+        sampleDays.forEach { days ->
             val plan = House.compute(days)
-            assertTrue(plan.stones.size >= days + 1, "room for every day at $days")
-            assertEquals(days, plan.laid, "laid at day $days")
-            assertEquals(1, plan.stones.count { it.state == StoneState.TODAY })
-            assertEquals(plan.stones.size - days - 1, plan.stones.count { it.state == StoneState.WAITING })
+            assertEquals(House.stonesAt(days), plan.laid, "laid at day $days")
+            val outlined = plan.stones.count { it.state == StoneState.TODAY }
+            val full = plan.laid == House.slotsOf(plan.kind).size // nothing left to lay (day 89 holds the whole wall, waiting for the keystone)
+            assertEquals(if (full) 0 else 1, outlined, "outline at day $days")
+            // Only laid stones and, at most, the one outlined stone are drawn.
+            assertEquals(plan.laid + outlined, plan.stones.size)
         }
     }
 
     @Test
-    fun spotsFillInOrderLaidThenTodayThenWaiting() {
+    fun spotsFillInOrderLaidThenTheNextOne() {
         val states = House.compute(200).stones.map { it.state }
         assertEquals(states.sortedBy { it.ordinal }, states)
     }
 
     @Test
-    fun theHouseFillsFromTheGroundUpWallFirstThenArchRoofAndChimney() {
-        // Wall spots come before arch, keystone, roof and chimney spots.
-        val order = House.compute(547).stones.map { it.kind }.distinct()
-        assertEquals(listOf(StoneKind.WALL, StoneKind.ARCH, StoneKind.KEYSTONE, StoneKind.ROOF, StoneKind.CHIMNEY), order)
-    }
-
-    @Test
-    fun stonesShrinkAsTheHouseGrowsButItsShapeStaysTheSame() {
-        val widths = listOf(60, 90, 180, 365, 547).map { House.compute(it).stones.first().block.w }
-        widths.zipWithNext().forEach { (before, after) -> assertTrue(after < before, "$after should be smaller than $before") }
-
-        sampleDays.filter { it >= 365 }.forEach { days ->
-            val wall = House.compute(days).stones.ofKind(StoneKind.WALL).map { it.block }
-            close(10f, wall.minOf { it.x }, "left edge at day $days")
-            assertEquals(250f, wall.maxOf { it.right }, 0.5f, "right edge at day $days")
-            val roofTop = House.compute(days).stones.ofKind(StoneKind.ROOF).minOf { it.block.y }
-            assertTrue(roofTop in 8f..25f, "roof top $roofTop at day $days")
+    fun stonesNeverShrinkOrGrow() {
+        sampleDays.forEach { days ->
+            House.compute(days).stones.filter { it.kind == StoneKind.WALL || it.kind == StoneKind.ROOF || it.kind == StoneKind.CHIMNEY }.forEach {
+                close(24f, it.block.w, "width at day $days")
+                close(12f, it.block.h, "height at day $days")
+            }
         }
     }
 
     @Test
-    fun theNumberOfColumnsOnlyGrowsWithTheDays() {
-        listOf(60, 90, 180, 365, 547).map { House.compute(it).columns }.zipWithNext().forEach { (a, b) -> assertTrue(b >= a) }
-        assertEquals(9, House.compute(14).columns)
+    fun theWallOnlyGrowsWithinADrawing() {
+        listOf(60 to 89, 90 to 179, 180 to 547).forEach { (from, to) ->
+            val earlier = House.compute(from).stones.laid().map { it.block }
+            val later = House.compute(to).stones.laid().map { it.block }
+            assertEquals(earlier, later.take(earlier.size), "from day $from to $to")
+        }
+    }
+
+    @Test
+    fun theKeystoneIsTheOnlyStoneThatChangesWhenItLocksIn() {
+        val before = House.compute(89).stones.laid()
+        val after = House.compute(90).stones.laid()
+        val changed = before.indices.filter { before[it].block != after[it].block }
+        assertEquals(1, changed.size)
+        assertEquals(StoneKind.KEYSTONE, after[changed.single()].kind)
+    }
+
+    @Test
+    fun theWallKeepsClearOfTheDoorwayAndTheArch() {
+        sampleDays.filter { it >= 60 }.forEach { days ->
+            val plan = House.compute(days)
+            val doorway = Block(100f, 150f, 60f, 60f)
+            plan.stones.ofKind(StoneKind.WALL).forEach { wall ->
+                assertFalse(wall.block.overlaps(doorway), "a wall stone is in the doorway at day $days")
+                val cx = wall.block.x + wall.block.w / 2f
+                val cy = wall.block.y + wall.block.h / 2f
+                if (cy < 150f) assertTrue(hypot(cx - 130f, cy - 153f) >= 46f - 0.01f, "a wall stone is inside the arch at day $days")
+            }
+        }
     }
 
     @Test
@@ -255,9 +303,10 @@ class HousePlanTest {
     }
 
     @Test
-    fun aHugeStreakStillGivesAPlanInsteadOfFailing() {
+    fun aHugeStreakStillGivesTheFinishedHouse() {
         val plan = House.compute(5_000_000)
-        assertTrue(plan.stones.isNotEmpty())
+        assertEquals(80, plan.laid)
+        assertEquals(80, plan.stones.size)
     }
 
     @Test

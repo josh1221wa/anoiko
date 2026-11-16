@@ -35,13 +35,9 @@ object SettlementScene {
     /** The scene for [level] (1 = Hearth at day 548 … 10 = Parthenon at day 3,650). */
     fun shapes(level: Int): List<Shape> = build(level).shapes
 
-    /** Your own house in a level's scene: the centre, the ground it stands on, its stones across and rows, and the stone pitch. */
-    class OwnHouse(val cx: Float, val base: Float, val cols: Int, val rows: Int, val p: Float)
-
-    /** A scene as it is built: the shapes, and where your own house is. */
+    /** A scene as it is built. */
     class Scene {
         val shapes = ArrayList<Shape>()
-        var own: OwnHouse? = null
     }
 
     private fun build(level: Int): Scene {
@@ -59,40 +55,6 @@ object SettlementScene {
             else -> parthenon(o)
         }
         return o
-    }
-
-    /**
-     * The stones of your own house that light up as windows, one more for every 100 days between
-     * levels, in the order they light: from the top row down, a left stone then a right stone, never
-     * beside the door's own opening. At most [Settlement.MAX_DETAILS], and fewer in a small house.
-     */
-    fun windows(level: Int): List<Block> {
-        val scene = build(level)
-        val own = scene.own ?: return emptyList()
-        val rh = (own.p * 0.7f).roundToInt().toFloat()
-        val sw = own.p - 2f
-        val sh = rh - 2f
-        val left = own.cx - (own.cols * own.p - 2f) / 2f
-        val doorWidth = (own.p * 1.2f).roundToInt().toFloat()
-        val doorHeight = minOf(own.rows * rh - 3f, (own.p * 1.9f).roundToInt().toFloat())
-        val door = Block(own.cx - doorWidth / 2f, own.base - doorHeight, doorWidth, doorHeight)
-
-        val order = ArrayList<Block>()
-        for (row in own.rows - 1 downTo 0) {
-            val odd = row % 2 == 1
-            val count = if (odd) own.cols - 1 else own.cols
-            val x0 = left + if (odd) own.p / 2f else 0f
-            val y = own.base - (row + 1) * rh + 2f
-            val free = (0 until count)
-                .map { Block(r(x0 + it * own.p), r(y), r(sw), r(sh)) }
-                .filter { !it.overlaps(door) }
-            val (lefts, rights) = free.partition { it.x + it.w / 2f < own.cx }
-            for (i in 0 until maxOf(lefts.size, rights.size)) {
-                lefts.getOrNull(i)?.let { order += it }
-                rights.getOrNull(i)?.let { order += it }
-            }
-        }
-        return order.take(Settlement.MAX_DETAILS)
     }
 
     private fun r(v: Float) = (v * 10f).roundToInt() / 10f
@@ -154,7 +116,6 @@ object SettlementScene {
     }
 
     private fun own(o: Scene, cx: Float, base: Float, cols: Int, rows: Int, p: Float) {
-        o.own = OwnHouse(cx, base, cols, rows, p)
         house(o, cx, base, cols, rows, p, HouseOptions(own = true))
     }
 
@@ -281,12 +242,4 @@ object SettlementScene {
 object Settlement {
     /** Settlement levels reached at [days]: 0 before Hearth (548), 10 at Parthenon (3,650). */
     fun level(days: Int): Int = Milestones.ALL.count { it.days <= days && it.days >= 548 }
-
-    /** A small detail is added every 100 days between levels: one more lit window in your own house. */
-    fun details(days: Int): Int {
-        val lastLevelDays = Milestones.ALL.lastOrNull { it.days <= days }?.days ?: return 0
-        return ((days - lastLevelDays) / 100).coerceIn(0, MAX_DETAILS)
-    }
-
-    const val MAX_DETAILS = 4
 }

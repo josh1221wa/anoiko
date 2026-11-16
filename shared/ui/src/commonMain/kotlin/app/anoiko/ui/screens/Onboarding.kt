@@ -154,7 +154,7 @@ fun WelcomeScreen(onBegin: () -> Unit, onRestore: () -> Unit) {
                 color = Anoiko.colors.muted,
             )
             Text(
-                "A quiet place to count the days you rebuild. One clean day lays one stone. Build your wall, day by day.",
+                "A quiet place to count the days you rebuild. Every clean day builds your wall.",
                 style = Anoiko.type.body,
                 color = Anoiko.colors.muted,
                 textAlign = TextAlign.Center,

@@ -41,7 +41,7 @@
     <p class="label">Anoiko</p>
     <h1>The wall by day</h1>
   </div>
-  <p>Drag the slider to see how the wall grows into a house and then a settlement. One clean day lays one stone.</p>
+  <p>Drag the slider to see how the wall grows into a house and then a settlement. The first month lays one stone a day; after that the wall grows toward each milestone's picture, so every milestone arrives with its drawing complete.</p>
 
   <div class="stage">
     <svg id="scene" viewBox="0 0 260 220" role="img" aria-label="The wall"></svg>
@@ -61,7 +61,6 @@
         <option value="night">Night</option>
         <option value="parchment">Parchment</option>
       </select>
-      <label class="check"><input id="waiting" type="checkbox" checked> Show the spots still to fill</label>
     </div>
     <div>
       <p class="label" style="margin-bottom: 8px">Jump to a milestone</p>
@@ -73,8 +72,8 @@
     Generated from the app's own code (the house plan, the settlement scenes and the theme colours), so
     what you see here is what the app draws. To regenerate after a change:
     <code>./gradlew :shared:ui:testAndroidHostTest -PupdateDesign=true</code>.
-    Stones fill from the ground up, and the same house is drawn again with smaller stones as the days
-    outgrow it.
+    Stones fill from the ground up and keep the same size. The count follows the cards on the Stages
+    board: 14, 30, 47, 55, 78 and 80 stones at days 14, 30, 60, 90, 180 and 365.
   </p>
 </main>
 
@@ -86,7 +85,6 @@ const scene = document.getElementById("scene");
 const slider = document.getElementById("slider");
 const number = document.getElementById("number");
 const themeSelect = document.getElementById("theme");
-const waiting = document.getElementById("waiting");
 const dayNumber = document.getElementById("dayNumber");
 const what = document.getElementById("what");
 
@@ -109,38 +107,35 @@ function roundedTop(x, y, w, h, rt, rb) {
   return `M${x + tl},${y} H${x + w - tl} A${tl},${tl} 0 0 1 ${x + w},${y + tl} V${y + h - bl} A${bl},${bl} 0 0 1 ${x + w - bl},${y + h} H${x + bl} A${bl},${bl} 0 0 1 ${x},${y + h - bl} V${y + tl} A${tl},${tl} 0 0 1 ${x + tl},${y} Z`;
 }
 
-/** The entry of the timeline that covers [d]: [startDay, stage, size or level, details]. */
+/** The entry of the timeline that covers [d]: [startDay, stage, drawing or settlement level]. */
 function entryFor(d) {
   let found = DATA.timeline[0];
   for (const e of DATA.timeline) { if (e[0] <= d) found = e; else break; }
   return found;
 }
 
-function drawHouse(stage, k, d) {
-  const plan = DATA.plans[stage === "COURSES" ? "COURSES:9" : stage + ":" + k];
-  const stones = stage === "COURSES" ? plan.slots.slice(0, d + 1) : plan.slots;
-  if (plan.glow) {
-    const [x, y, w, h] = plan.glow;
+function drawHouse(stage, kind, d) {
+  const slots = DATA.plans[kind];
+  const laid = DATA.counts[Math.min(d, DATA.finished)];
+  if (stage === "HOME" && d >= DATA.finished) {
+    const [x, y, w, h] = DATA.glow;
     el("path", { d: roundedTop(x, y, w, h, 30, 0), fill: colors.gold, "fill-opacity": 0.27 });
   }
-  stones.forEach((s, i) => {
-    const [x, y, w, h, rot, kind] = s;
+  slots.slice(0, laid + 1).forEach((s, i) => {
+    const [x, y, w, h, rot, k] = s;
     const attrs = { x, y, width: w, height: h, rx: w * 0.125 };
     if (rot) attrs.transform = `rotate(${rot} ${x + w / 2} ${y + h / 2})`;
-    if (i < d) {
-      if (kind === "K") attrs.fill = colors.text;
-      else { attrs.fill = colors.gold; if (kind === "R") attrs["fill-opacity"] = 0.8; }
-    } else if (i === d) {
-      Object.assign(attrs, { fill: "none", stroke: colors.gold, "stroke-width": 1.5, "vector-effect": "non-scaling-stroke" });
+    if (i < laid) {
+      if (k === "K") attrs.fill = colors.text;
+      else { attrs.fill = colors.gold; if (k === "R") attrs["fill-opacity"] = 0.8; }
     } else {
-      if (!waiting.checked) return;
-      Object.assign(attrs, { fill: "none", stroke: colors.seam, "stroke-width": 1, "vector-effect": "non-scaling-stroke" });
+      Object.assign(attrs, { fill: "none", stroke: colors.gold, "stroke-width": 1.5, "vector-effect": "non-scaling-stroke" });
     }
     el("rect", attrs);
   });
 }
 
-function drawSettlement(level, details) {
+function drawSettlement(level) {
   for (const s of DATA.settlement[level]) {
     const [kind, x, y, w, h, tone, roof, lit] = s;
     if (kind === "S") {
@@ -160,19 +155,18 @@ function drawSettlement(level, details) {
       el("ellipse", { cx: x + w / 2, cy: y + h / 2, rx: w / 2, ry: h / 2, fill: colors.raised });
     }
   }
-  DATA.windows[level].slice(0, details).forEach(([x, y, w, h]) => el("rect", { x, y, width: w, height: h, rx: 2, fill: colors.lit }));
 }
 
 function render() {
   scene.replaceChildren();
-  const [, stage, param, details] = entryFor(day);
+  const [, stage, param] = entryFor(day);
   el("line", { x1: 0, y1: DATA.scene.ground, x2: DATA.scene.w, y2: DATA.scene.ground, stroke: colors.seam, "stroke-width": 1, "vector-effect": "non-scaling-stroke" });
-  if (stage === "SETTLEMENT") drawSettlement(param, details); else drawHouse(stage, param, day);
+  if (stage === "SETTLEMENT") drawSettlement(param); else drawHouse(stage, param, day);
 
   dayNumber.textContent = day;
   const next = DATA.milestones.find(m => m.days > day);
   const reached = DATA.milestones.filter(m => m.days <= day).length;
-  const label = DATA.labels[stage].replace("{n}", day);
+  const label = DATA.labels[stage].replace("{n}", stage === "SETTLEMENT" ? day : DATA.counts[Math.min(day, DATA.finished)]);
   what.innerHTML = `${label}.<br>` + (next
     ? `Milestones reached: <b>${reached}</b> of ${DATA.milestones.length}. Next: <b>${next.name}</b> at ${next.days} days.`
     : `All <b>${DATA.milestones.length}</b> milestones reached.`);
@@ -199,7 +193,6 @@ number.addEventListener("input", () => setDay(Number(number.value)));
 document.getElementById("back").addEventListener("click", () => setDay(day - 1));
 document.getElementById("forward").addEventListener("click", () => setDay(day + 1));
 themeSelect.addEventListener("change", () => setTheme(themeSelect.value));
-waiting.addEventListener("change", render);
 
 for (const m of DATA.milestones) {
   const b = document.createElement("button");

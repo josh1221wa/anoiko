@@ -13,15 +13,26 @@ class WallMotionTest {
     }
 
     @Test
-    fun oneMoreDaySetsTodaysStone() {
-        assertEquals(WallMotion.SETTLE, WallMotions.between(before = 9, after = 10))
-        assertEquals(WallMotion.SETTLE, WallMotions.between(before = 0, after = 1))
+    fun everyDayOfTheFirstMonthSetsAStone() {
+        (0 until 30).forEach { assertEquals(WallMotion.SETTLE, WallMotions.between(it, it + 1), "day $it") }
     }
 
     @Test
-    fun nothingMovesWhenTheDaysAreTheSame() {
+    fun afterTheFirstMonthOnlyTheDaysThatAddAStoneSetOne() {
+        // From day 90 to 180 the roof's 23 stones are laid, so 23 of those 90 days set a stone.
+        val settling = (90 until 180).count { WallMotions.between(it, it + 1) == WallMotion.SETTLE }
+        assertEquals(23, settling)
+        (90 until 180).forEach {
+            val adds = House.stonesAt(it + 1) > House.stonesAt(it)
+            assertEquals(if (adds) WallMotion.SETTLE else WallMotion.NONE, WallMotions.between(it, it + 1), "day $it")
+        }
+    }
+
+    @Test
+    fun nothingMovesWhenTheDaysAreTheSameOrTheHouseIsFinished() {
         assertEquals(WallMotion.NONE, WallMotions.between(before = 50, after = 50))
         assertEquals(WallMotion.NONE, WallMotions.between(before = 0, after = 0))
+        assertEquals(WallMotion.NONE, WallMotions.between(before = 400, after = 401))
     }
 
     @Test

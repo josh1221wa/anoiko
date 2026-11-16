@@ -117,67 +117,9 @@ class SettlementSceneTest {
     }
 
     @Test
-    fun aSmallDetailIsAddedEveryHundredDaysBetweenLevels() {
-        assertEquals(0, Settlement.details(0))
-        assertEquals(0, Settlement.details(365))
-        assertEquals(0, Settlement.details(464))
-        assertEquals(1, Settlement.details(465))
-        assertEquals(1, Settlement.details(547))
-        assertEquals(0, Settlement.details(548)) // a new level starts the count again
-        assertEquals(0, Settlement.details(647))
-        assertEquals(1, Settlement.details(648))
-        assertEquals(Settlement.MAX_DETAILS, Settlement.details(4_050))
-    }
-
-    @Test
     fun nothingIsBuiltBeforeHearth() {
         assertNotEquals(0, Settlement.level(548))
         assertEquals(WallStage.HOME, WallStages.at(547))
-    }
-
-    // ---- Lit windows: the "small detail" every 100 days ---------------------------------------
-
-    @Test
-    fun everyLevelHasWindowsToLightInYourOwnHouse() {
-        (1..10).forEach { level ->
-            val windows = SettlementScene.windows(level)
-            assertTrue(windows.size >= 2, "level $level has ${windows.size} windows")
-            assertTrue(windows.size <= Settlement.MAX_DETAILS)
-        }
-        // The larger houses have all four.
-        assertEquals(Settlement.MAX_DETAILS, SettlementScene.windows(1).size)
-        assertEquals(Settlement.MAX_DETAILS, SettlementScene.windows(4).size)
-    }
-
-    @Test
-    fun aWindowIsOneOfYourOwnGoldStonesAndNeverBeside() {
-        (1..10).forEach { level ->
-            val shapes = SettlementScene.shapes(level)
-            val ownStones = shapes.filter { it.kind == ShapeKind.STONE && it.tone == Tone.OWN && !it.roof }.map { it.block }
-            val door = shapes.single { it.lit }.block
-            SettlementScene.windows(level).forEach { w ->
-                assertTrue(w in ownStones, "level $level: a window is not one of your stones")
-                assertTrue(!w.overlaps(door), "level $level: a window sits in the doorway")
-            }
-        }
-    }
-
-    @Test
-    fun windowsLightLeftThenRightFromTheTopRowDown() {
-        val windows = SettlementScene.windows(1)
-        val door = SettlementScene.shapes(1).single { it.lit }.block
-        val centre = door.x + door.w / 2f
-        assertTrue(windows[0].x + windows[0].w / 2f < centre, "the first is on the left")
-        assertTrue(windows[1].x + windows[1].w / 2f > centre, "the second is on the right")
-        assertEquals(windows[0].y, windows[1].y, "the first two share a row")
-        assertTrue(windows[0].y <= windows[2].y, "the next pair is no higher")
-    }
-
-    @Test
-    fun noWindowsBeforeTheFirstHundredDays() {
-        assertEquals(0, Settlement.details(548))
-        assertEquals(0, Settlement.details(647))
-        assertEquals(1, Settlement.details(648))
     }
 
     // ---- The Parthenon stands straight ---------------------------------------------------------
