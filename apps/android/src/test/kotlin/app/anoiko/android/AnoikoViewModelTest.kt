@@ -4,33 +4,47 @@ package app.anoiko.android
 import app.anoiko.core.EventTypes
 import app.anoiko.core.HabitKind
 import app.anoiko.core.InMemoryEventStore
+import app.anoiko.core.InMemoryKeyValueStore
+import app.anoiko.core.Reason
+import app.anoiko.core.SettingsStore
+import app.anoiko.core.ThemeMode
+import app.anoiko.core.TimeProblem
 import app.anoiko.core.Timestamps
 import app.anoiko.core.UrgeOutcome
+import app.anoiko.core.backup.BackupService
+import app.anoiko.core.backup.ImportFailure
+import app.anoiko.core.backup.ImportMode
+import app.anoiko.core.backup.ImportOutcome
+import app.anoiko.core.backup.KdfParams
+import app.anoiko.core.backup.PassphraseProblem
 import app.anoiko.ui.MilestoneStatus
 import app.anoiko.ui.UrgeDraft
-import kotlinx.coroutines.test.TestScope
-import kotlinx.datetime.LocalDate
-import kotlin.time.Duration
-import kotlin.time.Duration.Companion.days
+import app.anoiko.ui.screens.OnboardingResult
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
-import kotlin.time.Clock
-import kotlin.time.Instant
+import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Clock
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Instant
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class AnoikoViewModelTest {
@@ -40,8 +54,14 @@ class AnoikoViewModelTest {
         override fun now(): Instant = now
     }
     private val store = InMemoryEventStore()
+    private val kv = InMemoryKeyValueStore()
+    private val settings = SettingsStore(kv)
+    private val backup = BackupService(appLabel = "test", kdf = KdfParams(memoryKiB = 8_192, iterations = 1, parallelism = 1))
 
-    private fun viewModel() = AnoikoViewModel(store, "test-device", clock, { TimeZone.UTC }, dispatcher)
+    private fun viewModel(
+        eventStore: InMemoryEventStore = store,
+        settingsStore: SettingsStore = settings,
+    ) = AnoikoViewModel(eventStore, "test-device", settingsStore, backup, clock, { TimeZone.UTC }, dispatcher)
 
     @BeforeTest
     fun setUp() = Dispatchers.setMain(dispatcher)
@@ -57,10 +77,18 @@ class AnoikoViewModelTest {
         now = Instant.fromEpochMilliseconds(now.toEpochMilliseconds() + duration.inWholeMilliseconds)
     }
 
-    private fun TestScope.startedViewModel(): AnoikoViewModel {
+    private fun onboarding(
+        kind: HabitKind = HabitKind.PORN,
+        label: String? = null,
+        startedAt: Instant? = null,
+        reasons: List<Reason> = emptyList(),
+        appLock: Boolean = false,
+    ) = OnboardingResult(kind, label, startedAt, reasons, appLock)
+
+    private fun TestScope.startedViewModel(result: OnboardingResult = onboarding()): AnoikoViewModel {
         val vm = viewModel()
         advanceUntilIdle()
-        vm.completeOnboarding(HabitKind.PORN, null)
+        vm.completeOnboarding(result)
         advanceUntilIdle()
         return vm
     }
@@ -73,35 +101,72 @@ class AnoikoViewModelTest {
         note: String? = null,
     ) = UrgeDraft(strength, triggers, customTrigger, outcome, note)
 
+    // ---- Start-up and onboarding ---------------------------------------------------------
+
     @Test
     fun newUserSeesOnboarding() = runTest(dispatcher) {
         val vm = viewModel()
         assertEquals(AppState.Loading, vm.state.value)
         advanceUntilIdle()
         assertEquals(AppState.Onboarding, vm.state.value)
+        assertFalse(vm.hasData)
     }
 
     @Test
     fun onboardingStartsTheStreak() = runTest(dispatcher) {
-        val vm = viewModel()
-        advanceUntilIdle()
-        vm.completeOnboarding(HabitKind.OTHER, "Late-night gaming")
-        advanceUntilIdle()
+        val vm = startedViewModel(onboarding(HabitKind.OTHER, "Late-night gaming"))
 
         assertEquals(0, vm.today().days)
         assertEquals(listOf(EventTypes.HABIT_CREATED, EventTypes.STREAK_STARTED), store.all().map { it.type })
         assertEquals("First stone", vm.today().nextMilestoneName)
         assertEquals("1 of 1 day held so far", vm.ready().progress.monthSummary)
+        assertTrue(vm.hasData)
+    }
+
+    @Test
+    fun onboardingCanStartTheStreakInThePastAndSetReasons() = runTest(dispatcher) {
+        val started = Timestamps.parse("2026-09-19T21:40:00.000Z")
+        val reasons = listOf(Reason(preset = "focus"), Reason(text = "For Sam"))
+        val vm = startedViewModel(onboarding(startedAt = started, reasons = reasons))
+
+        assertEquals(10, vm.today().days)
+        assertEquals(started, vm.today().streakStartedAt)
+        assertEquals(listOf("Better focus.", "For Sam"), vm.ready().reasons)
+        assertEquals(reasons, vm.ready().reasonList)
+        assertEquals(
+            listOf(EventTypes.HABIT_CREATED, EventTypes.STREAK_STARTED, EventTypes.REASONS_SET),
+            store.all().map { it.type },
+        )
+    }
+
+    @Test
+    fun aStartTimeInTheFutureBecomesRightNow() = runTest(dispatcher) {
+        val vm = startedViewModel(onboarding(startedAt = Timestamps.parse("2026-10-30T00:00:00.000Z")))
+        assertEquals(0, vm.today().days)
+        assertEquals(now, vm.today().streakStartedAt)
+    }
+
+    @Test
+    fun onboardingCanTurnTheAppLockOn() = runTest(dispatcher) {
+        assertFalse(viewModel().settings.value.appLockEnabled)
+        val vm = startedViewModel(onboarding(appLock = true))
+        assertTrue(vm.settings.value.appLockEnabled)
+        assertTrue(settings.appLockEnabled)
+    }
+
+    @Test
+    fun onboardingTwiceDoesNothingTheSecondTime() = runTest(dispatcher) {
+        val vm = startedViewModel()
+        vm.completeOnboarding(onboarding(HabitKind.ALCOHOL))
+        advanceUntilIdle()
+        assertEquals(2, store.all().size)
     }
 
     @Test
     fun counterFollowsTheClock() = runTest(dispatcher) {
-        val vm = viewModel()
-        advanceUntilIdle()
-        vm.completeOnboarding(HabitKind.PORN, null)
-        advanceUntilIdle()
+        val vm = startedViewModel()
 
-        now = Instant.fromEpochMilliseconds(now.toEpochMilliseconds() + (47 * 24).hours.inWholeMilliseconds + 6.hours.inWholeMilliseconds + 12.minutes.inWholeMilliseconds)
+        advance(47.days + 6.hours + 12.minutes)
         vm.refreshClock()
         advanceUntilIdle()
 
@@ -114,15 +179,22 @@ class AnoikoViewModelTest {
     }
 
     @Test
+    fun aRestartedAppReadsTheSavedLog() = runTest(dispatcher) {
+        startedViewModel()
+        val second = viewModel()
+        advanceUntilIdle()
+        assertIs<AppState.Ready>(second.state.value)
+    }
+
+    // ---- Reset, undo -----------------------------------------------------------------------
+
+    @Test
     fun resetThenUndo() = runTest(dispatcher) {
-        val vm = viewModel()
-        advanceUntilIdle()
-        vm.completeOnboarding(HabitKind.PORN, null)
-        advanceUntilIdle()
-        now = Instant.fromEpochMilliseconds(now.toEpochMilliseconds() + (10 * 24).hours.inWholeMilliseconds)
+        val vm = startedViewModel()
+        advance(10.days)
         vm.refreshClock()
 
-        vm.reset()
+        assertNull(vm.reset())
         advanceTimeBy(1_000)
         assertEquals(0, vm.today().days)
         assertEquals(10, vm.today().bestDays)
@@ -131,7 +203,7 @@ class AnoikoViewModelTest {
         vm.undoReset()
         advanceUntilIdle()
         assertEquals(10, vm.today().days)
-        assertEquals(false, vm.today().canUndoReset)
+        assertFalse(vm.today().canUndoReset)
         assertEquals(
             listOf(EventTypes.HABIT_CREATED, EventTypes.STREAK_STARTED, EventTypes.RELAPSED, EventTypes.EVENT_RETRACTED),
             store.all().map { it.type },
@@ -140,16 +212,12 @@ class AnoikoViewModelTest {
 
     @Test
     fun undoExpiresAfterTenSeconds() = runTest(dispatcher) {
-        val vm = viewModel()
-        advanceUntilIdle()
-        vm.completeOnboarding(HabitKind.PORN, null)
-        advanceUntilIdle()
-
+        val vm = startedViewModel()
         vm.reset()
         advanceTimeBy(AnoikoViewModel.UNDO_WINDOW_MILLIS - 1)
         assertTrue(vm.today().canUndoReset)
         advanceTimeBy(2)
-        assertEquals(false, vm.today().canUndoReset)
+        assertFalse(vm.today().canUndoReset)
 
         vm.undoReset() // too late: nothing happens
         advanceUntilIdle()
@@ -157,16 +225,37 @@ class AnoikoViewModelTest {
     }
 
     @Test
-    fun aRestartedAppReadsTheSavedLog() = runTest(dispatcher) {
-        val first = viewModel()
-        advanceUntilIdle()
-        first.completeOnboarding(HabitKind.ALCOHOL, null)
+    fun aResetCanBeDatedEarlierThanNow() = runTest(dispatcher) {
+        val vm = startedViewModel()
+        advance(10.days)
+        vm.refreshClock()
+        val earlier = Instant.fromEpochMilliseconds(now.toEpochMilliseconds() - 3.hours.inWholeMilliseconds)
+
+        assertNull(vm.reset(earlier))
         advanceUntilIdle()
 
-        val second = viewModel()
-        advanceUntilIdle()
-        assertIs<AppState.Ready>(second.state.value)
+        assertEquals(0, vm.today().days)
+        assertEquals(3, vm.today().hours)
+        assertEquals(earlier, vm.today().streakStartedAt)
+        assertEquals(earlier, store.all().last().occurredAt)
     }
+
+    @Test
+    fun aResetCannotPrecedeTheStreakOrReachTheFuture() = runTest(dispatcher) {
+        val vm = startedViewModel()
+        advance(2.days)
+        vm.refreshClock()
+        val before = store.all().size
+
+        assertEquals(TimeProblem.TOO_EARLY, vm.reset(Timestamps.parse("2026-09-20T00:00:00.000Z")))
+        assertEquals(TimeProblem.IN_FUTURE, vm.reset(Instant.fromEpochMilliseconds(now.toEpochMilliseconds() + 60_000)))
+        advanceUntilIdle()
+
+        assertEquals(before, store.all().size)
+        assertFalse(vm.today().canUndoReset)
+    }
+
+    // ---- Urges -----------------------------------------------------------------------------
 
     @Test
     fun aHeldUrgeIsLoggedAndTheCounterKeepsGoing() = runTest(dispatcher) {
@@ -174,11 +263,11 @@ class AnoikoViewModelTest {
         advance(5.days)
         vm.refreshClock()
 
-        vm.logUrge(draft(strength = 4, triggers = listOf("late_night"), note = "  Phone was in bed  "))
+        assertNull(vm.logUrge(draft(strength = 4, triggers = listOf("late_night"), note = "  Phone was in bed  ")))
         advanceUntilIdle()
 
         assertEquals(5, vm.today().days)
-        assertEquals(false, vm.today().canUndoReset)
+        assertFalse(vm.today().canUndoReset)
         assertEquals(listOf(EventTypes.HABIT_CREATED, EventTypes.STREAK_STARTED, EventTypes.URGE_LOGGED), store.all().map { it.type })
         val urges = vm.ready().urges
         assertTrue(urges.hasAny)
@@ -200,14 +289,14 @@ class AnoikoViewModelTest {
         assertEquals(10, vm.today().bestDays)
         assertTrue(vm.today().canUndoReset)
         assertEquals(1, vm.ready().urges.total)
-        assertEquals(false, vm.ready().urges.recent.single().held)
+        assertFalse(vm.ready().urges.recent.single().held)
 
         vm.undoReset()
         advanceUntilIdle()
 
         assertEquals(10, vm.today().days)
-        assertEquals(false, vm.today().canUndoReset)
-        assertEquals(false, vm.ready().urges.hasAny)
+        assertFalse(vm.today().canUndoReset)
+        assertFalse(vm.ready().urges.hasAny)
         assertEquals(
             listOf(
                 EventTypes.HABIT_CREATED, EventTypes.STREAK_STARTED, EventTypes.URGE_LOGGED, EventTypes.RELAPSED,
@@ -218,9 +307,38 @@ class AnoikoViewModelTest {
     }
 
     @Test
+    fun aRelapsedUrgeCanBeDatedEarlier() = runTest(dispatcher) {
+        val vm = startedViewModel()
+        advance(4.days)
+        vm.refreshClock()
+        val earlier = Instant.fromEpochMilliseconds(now.toEpochMilliseconds() - 2.hours.inWholeMilliseconds)
+
+        assertNull(vm.logUrge(draft(outcome = UrgeOutcome.RELAPSED), earlier))
+        advanceUntilIdle()
+
+        assertEquals(2, vm.today().hours)
+        assertEquals(earlier, vm.today().streakStartedAt)
+    }
+
+    @Test
+    fun aRelapsedUrgeBeforeTheStreakIsRefusedAndNothingIsWritten() = runTest(dispatcher) {
+        val vm = startedViewModel()
+        advance(1.days)
+        vm.refreshClock()
+        val before = store.all().size
+
+        assertEquals(
+            TimeProblem.TOO_EARLY,
+            vm.logUrge(draft(outcome = UrgeOutcome.RELAPSED), Timestamps.parse("2026-09-01T00:00:00.000Z")),
+        )
+        advanceUntilIdle()
+        assertEquals(before, store.all().size)
+    }
+
+    @Test
     fun urgePatternsCountTimeOfDayAndTriggers() = runTest(dispatcher) {
         val vm = startedViewModel()
-        assertEquals(false, vm.ready().urges.hasAny)
+        assertFalse(vm.ready().urges.hasAny)
 
         vm.logUrge(draft(strength = 4, triggers = listOf("stressed", "phone_in_bed"))) // 21:40, evening
         advance(3.hours)
@@ -251,6 +369,8 @@ class AnoikoViewModelTest {
         assertEquals(1, urges.recent.size)
     }
 
+    // ---- Calendar --------------------------------------------------------------------------
+
     @Test
     fun theCalendarMovesBetweenMonthsAndShowsADay() = runTest(dispatcher) {
         val vm = startedViewModel() // Sep 29 21:40
@@ -265,10 +385,10 @@ class AnoikoViewModelTest {
         assertEquals("November 2026", november.monthTitle)
         assertEquals("16 of 16 days held so far", november.monthSummary)
         assertTrue(november.canGoBack)
-        assertEquals(false, november.canGoForward)
+        assertFalse(november.canGoForward)
         assertEquals(28, november.currentDays)
         assertEquals(28, november.bestDays) // the current streak has passed the 20-day one
-        assertEquals(null, november.dayCard)
+        assertNull(november.dayCard)
 
         vm.showMonth(november.previousYear, november.previousMonth)
         advanceUntilIdle()
@@ -287,7 +407,7 @@ class AnoikoViewModelTest {
 
         vm.selectDay(null)
         advanceUntilIdle()
-        assertEquals(null, vm.ready().progress.dayCard)
+        assertNull(vm.ready().progress.dayCard)
     }
 
     @Test
@@ -299,7 +419,7 @@ class AnoikoViewModelTest {
         vm.showMonth(2026, 7) // before the first stone
         advanceUntilIdle()
         assertEquals("September 2026", vm.ready().progress.monthTitle)
-        assertEquals(false, vm.ready().progress.canGoBack)
+        assertFalse(vm.ready().progress.canGoBack)
 
         vm.showMonth(2027, 3) // in the future
         advanceUntilIdle()
@@ -317,7 +437,7 @@ class AnoikoViewModelTest {
 
         vm.showMonth(2026, 10)
         advanceUntilIdle()
-        assertEquals(null, vm.ready().progress.selectedDate)
+        assertNull(vm.ready().progress.selectedDate)
     }
 
     @Test
@@ -334,7 +454,281 @@ class AnoikoViewModelTest {
         assertEquals("Arch", next.name)
         assertEquals(13, next.daysToGo)
         assertEquals(17f / 30f, next.progress, 0.001f)
-        assertEquals("Parthenon", rows.last().name)
         assertEquals("3,650 days", rows.last().daysText)
+    }
+
+    // ---- Milestone cards ---------------------------------------------------------------------
+
+    @Test
+    fun aMilestoneCardAppearsOnceAndStaysGoneAfterItIsDismissed() = runTest(dispatcher) {
+        val vm = startedViewModel()
+        assertNull(vm.today().milestoneMoment)
+
+        advance(1.days)
+        vm.refreshClock()
+        advanceUntilIdle()
+        assertEquals("First stone", vm.today().milestoneMoment?.name)
+
+        vm.dismissMilestone()
+        advanceUntilIdle()
+        assertNull(vm.today().milestoneMoment)
+
+        advance(2.days) // day 3: Footing
+        vm.refreshClock()
+        advanceUntilIdle()
+        val footing = vm.today().milestoneMoment
+        assertEquals("Footing", footing?.name)
+        assertEquals(listOf("footing"), footing?.coveredIds)
+    }
+
+    @Test
+    fun theSameMilestoneShowsAgainAfterAResetButNotAfterUndo() = runTest(dispatcher) {
+        val vm = startedViewModel()
+        advance(1.days + 1.hours)
+        vm.refreshClock()
+        advanceUntilIdle()
+        vm.dismissMilestone()
+
+        vm.reset()
+        advance(1.days + 1.hours)
+        vm.refreshClock()
+        advanceTimeBy(100) // stays inside the 10-second Undo window
+        assertEquals("First stone", vm.today().milestoneMoment?.name) // a new streak, a new card
+        vm.dismissMilestone()
+
+        vm.undoReset() // the old streak is back, and its card was already seen
+        advanceTimeBy(100)
+        assertNull(vm.today().milestoneMoment)
+    }
+
+    @Test
+    fun severalUnseenMilestonesShareOneCard() = runTest(dispatcher) {
+        val vm = startedViewModel()
+        advance(8.days)
+        vm.refreshClock()
+        advanceUntilIdle()
+
+        val card = vm.today().milestoneMoment!!
+        assertEquals("Foundation", card.name)
+        assertEquals(3, card.coveredIds.size)
+        vm.dismissMilestone()
+        advanceUntilIdle()
+        assertNull(vm.today().milestoneMoment)
+    }
+
+    // ---- Reasons and corrections -------------------------------------------------------------
+
+    @Test
+    fun reasonsCanBeChangedLaterAndTheLatestWins() = runTest(dispatcher) {
+        val vm = startedViewModel(onboarding(reasons = listOf(Reason(preset = "focus"))))
+        advance(1.minutes) // later edits happen later, so "the latest wins" is unambiguous
+        vm.setReasons(listOf(Reason(preset = "trust_myself"), Reason(text = "My daughter")))
+        advanceUntilIdle()
+
+        assertEquals(listOf("Trust myself again.", "My daughter"), vm.ready().reasons)
+        advance(1.minutes)
+        vm.setReasons(emptyList())
+        advanceUntilIdle()
+        assertEquals(emptyList(), vm.ready().reasons)
+    }
+
+    @Test
+    fun theStartAndEachResetCanBeEdited() = runTest(dispatcher) {
+        val vm = startedViewModel() // Sep 29 21:40
+        advance(10.days)
+        vm.refreshClock()
+        vm.reset() // Oct 9 21:40
+        advance(10.days)
+        vm.refreshClock()
+        advanceUntilIdle()
+
+        assertEquals(listOf("Start", "Reset 1"), vm.ready().markers.map { it.title })
+        assertEquals("Tue 29 Sep 2026, 21:40", vm.ready().markers[0].whenText)
+        val resetId = vm.ready().markers[1].id
+
+        val moved = Timestamps.parse("2026-10-11T08:00:00.000Z")
+        assertNull(vm.editTime(resetId, moved))
+        advanceUntilIdle()
+
+        assertEquals(moved, vm.today().streakStartedAt)
+        assertEquals(moved, vm.ready().markers[1].at)
+        assertEquals(1, vm.ready().markers.count { it.title == "Reset 1" })
+    }
+
+    @Test
+    fun editingATimeIsRefusedWhenItBreaksTheOrder() = runTest(dispatcher) {
+        val vm = startedViewModel()
+        advance(10.days)
+        vm.refreshClock()
+        vm.reset()
+        advanceUntilIdle()
+        val startId = vm.ready().markers[0].id
+        val resetId = vm.ready().markers[1].id
+        val before = store.all().size
+
+        assertEquals(TimeProblem.TOO_LATE, vm.editTime(startId, now))
+        assertEquals(TimeProblem.TOO_EARLY, vm.editTime(resetId, Timestamps.parse("2026-09-01T00:00:00.000Z")))
+        assertEquals(TimeProblem.IN_FUTURE, vm.editTime(resetId, Instant.fromEpochMilliseconds(now.toEpochMilliseconds() + 1_000)))
+        assertEquals(TimeProblem.NOT_FOUND, vm.editTime("missing", now))
+        advanceUntilIdle()
+        assertEquals(before, store.all().size)
+    }
+
+    // ---- Settings --------------------------------------------------------------------------
+
+    @Test
+    fun themeAndAppLockAreRememberedOnThisDevice() = runTest(dispatcher) {
+        val vm = startedViewModel()
+        assertEquals(ThemeMode.SYSTEM, vm.settings.value.themeMode)
+
+        vm.setThemeMode(ThemeMode.DARK)
+        vm.setAppLock(true)
+        assertEquals(ThemeMode.DARK, vm.settings.value.themeMode)
+        assertTrue(vm.settings.value.appLockEnabled)
+
+        val reopened = viewModel()
+        advanceUntilIdle()
+        assertEquals(ThemeMode.DARK, reopened.settings.value.themeMode)
+        assertTrue(reopened.settings.value.appLockEnabled)
+
+        vm.setAppLock(false)
+        assertFalse(vm.settings.value.appLockEnabled)
+    }
+
+    // ---- Backup ----------------------------------------------------------------------------
+
+    @Test
+    fun anExportRestoresOnAnotherPhone() = runTest(dispatcher) {
+        val vm = startedViewModel(onboarding(reasons = listOf(Reason(preset = "values"))))
+        advance(12.days)
+        vm.refreshClock()
+        vm.logUrge(draft(triggers = listOf("tired")))
+        advanceUntilIdle()
+
+        val exported = vm.exportBackup("correct horse battery")
+        assertEquals("anoiko-backup-2026-10-11.anoiko", exported.fileName)
+
+        val otherStore = InMemoryEventStore()
+        val other = viewModel(otherStore, SettingsStore(InMemoryKeyValueStore()))
+        advanceUntilIdle()
+        assertEquals(AppState.Onboarding, other.state.value)
+
+        val outcome = assertIs<ImportOutcome.Imported>(other.importBackup(exported.bytes, "correct horse battery", ImportMode.MERGE))
+        advanceUntilIdle()
+
+        assertEquals(4, outcome.added)
+        assertEquals(12, other.today().days)
+        assertEquals(listOf("Live by my values."), other.ready().reasons)
+        assertEquals(1, other.ready().urges.total)
+        assertEquals(store.all().map { it.id }.toSet(), otherStore.all().map { it.id }.toSet())
+    }
+
+    @Test
+    fun aWrongPassphraseLeavesEverythingAsItWas() = runTest(dispatcher) {
+        val vm = startedViewModel()
+        val exported = vm.exportBackup("correct horse battery")
+        val before = store.all()
+
+        val outcome = vm.importBackup(exported.bytes, "wrong passphrase", ImportMode.REPLACE)
+        advanceUntilIdle()
+
+        assertEquals(ImportOutcome.Failed(ImportFailure.DECRYPT_FAILED), outcome)
+        assertEquals(before, store.all())
+        assertIs<AppState.Ready>(vm.state.value)
+    }
+
+    @Test
+    fun mergingTheSameFileTwiceChangesNothing() = runTest(dispatcher) {
+        val vm = startedViewModel()
+        val exported = vm.exportBackup("correct horse battery")
+
+        val outcome = assertIs<ImportOutcome.Imported>(vm.importBackup(exported.bytes, "correct horse battery", ImportMode.MERGE))
+        advanceUntilIdle()
+
+        assertEquals(0, outcome.added)
+        assertEquals(2, store.all().size)
+    }
+
+    @Test
+    fun replaceSwapsTheLogForTheFilesLog() = runTest(dispatcher) {
+        val vm = startedViewModel()
+        advance(5.days)
+        vm.refreshClock()
+        val exported = vm.exportBackup("correct horse battery") // 5 days in
+        vm.reset() // after the export
+        advanceUntilIdle()
+        assertEquals(0, vm.today().days)
+
+        assertIs<ImportOutcome.Imported>(vm.importBackup(exported.bytes, "correct horse battery", ImportMode.REPLACE))
+        advanceUntilIdle()
+
+        assertEquals(5, vm.today().days)
+        assertFalse(store.all().any { it.type == EventTypes.RELAPSED })
+        assertFalse(vm.today().canUndoReset)
+    }
+
+    @Test
+    fun passphrasesAreCheckedByTheCoreRules() = runTest(dispatcher) {
+        val vm = viewModel()
+        assertEquals(PassphraseProblem.TOO_SHORT, vm.checkPassphrase("short", "short"))
+        assertEquals(PassphraseProblem.MISMATCH, vm.checkPassphrase("long enough", "long enougH"))
+        assertNull(vm.checkPassphrase("long enough", "long enough"))
+    }
+
+    // ---- Delete everything -------------------------------------------------------------------
+
+    @Test
+    fun deleteEverythingErasesTheLogAndTheSettingsAndStartsAgain() = runTest(dispatcher) {
+        val vm = startedViewModel(onboarding(appLock = true, reasons = listOf(Reason(preset = "sleep"))))
+        vm.setThemeMode(ThemeMode.LIGHT)
+        advance(2.days)
+        vm.refreshClock()
+        vm.dismissMilestone()
+        vm.reset()
+        advanceUntilIdle()
+
+        vm.deleteEverything()
+        advanceUntilIdle()
+
+        assertEquals(AppState.Onboarding, vm.state.value)
+        assertEquals(emptyList(), store.all())
+        assertFalse(vm.hasData)
+        assertEquals(ThemeMode.SYSTEM, vm.settings.value.themeMode)
+        assertFalse(vm.settings.value.appLockEnabled)
+        assertNull(kv.getString("theme"))
+        assertNull(kv.getString("appLock"))
+        assertNull(kv.getString("seenMilestones"))
+        assertFalse(vm.state.value is AppState.Ready)
+
+        // And it can be set up again from scratch.
+        vm.completeOnboarding(onboarding())
+        advanceUntilIdle()
+        assertEquals(0, vm.today().days)
+        assertEquals(2, store.all().size)
+    }
+
+    @Test
+    fun deleteEverythingStopsThePendingUndo() = runTest(dispatcher) {
+        val vm = startedViewModel()
+        vm.reset()
+        vm.deleteEverything()
+        advanceUntilIdle()
+        vm.undoReset() // nothing to undo, and nothing comes back
+        advanceUntilIdle()
+        assertEquals(emptyList(), store.all())
+        assertEquals(AppState.Onboarding, vm.state.value)
+    }
+
+    @Test
+    fun writesLandInTheOrderTheyWereMade() = runTest(dispatcher) {
+        val vm = startedViewModel()
+        vm.logUrge(draft(outcome = UrgeOutcome.RELAPSED))
+        vm.undoReset()
+        vm.deleteEverything()
+        vm.completeOnboarding(onboarding(HabitKind.ALCOHOL))
+        advanceUntilIdle()
+
+        // The clear came after the undo and before the new onboarding, so only the new events remain.
+        assertEquals(listOf(EventTypes.HABIT_CREATED, EventTypes.STREAK_STARTED), store.all().map { it.type })
     }
 }

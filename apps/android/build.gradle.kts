@@ -44,6 +44,9 @@ kotlin {
 dependencies {
     implementation(project(":shared:ui"))
     implementation(libs.androidx.activity.compose)
+    // FragmentActivity is what the system fingerprint/PIN prompt needs.
+    implementation(libs.androidx.fragment.ktx)
+    implementation(libs.androidx.biometric)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.kotlinx.coroutines.android)
