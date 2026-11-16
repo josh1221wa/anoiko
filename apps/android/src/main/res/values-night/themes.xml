@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="anoiko_background">#10141C</color>
+
+    <style name="Theme.Anoiko" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/anoiko_background</item>
+    </style>
+</resources>

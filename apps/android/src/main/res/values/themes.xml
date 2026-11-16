@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The window behind Compose, so launch and transitions don't flash white. -->
+    <color name="anoiko_background">#F3EEE4</color>
+
+    <style name="Theme.Anoiko" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/anoiko_background</item>
+    </style>
+</resources>
