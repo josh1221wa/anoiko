@@ -252,15 +252,24 @@ object SettlementScene {
     // Parthenon, day 3,650: the final stage.
     private fun parthenon(o: Scene) {
         add(o, ShapeKind.HILL, -40f, 150f, 340f, 200f)
-        course(o, 50f, 210f, 158f, 3, 10f, Tone.OWN)
-        for (i in 0 until 8) for (k in 0 until 5) add(o, ShapeKind.STONE, 58f + i * 20f, 139f - (k + 1) * 7f + 2f, 8f, 5f)
-        course(o, 48f, 212f, 104f, 1, 10f, Tone.OWN)
+        // Every row is centred on the same line, x = 130, so the temple stands straight. (The mockup's own
+        // numbers put the base and top beam a few units left of the columns and roof.)
+        val axis = 130f
+        fun centredRow(count: Int, y: Float, roof: Boolean = false) {
+            val x0 = axis - (count * 10f - 2f) / 2f
+            for (i in 0 until count) add(o, ShapeKind.STONE, x0 + i * 10f, y, 8f, 5f, Tone.OWN, roof = roof)
+        }
+        // The base: three courses, 16, 15 and 16 stones, each half a stone in from the one below.
+        for (row in 0 until 3) centredRow(if (row % 2 == 1) 15 else 16, 158f - (row + 1) * 7f + 2f)
+        // Eight columns of five stones, with the same width as the roof above them.
+        val columnsLeft = axis - (7 * 20f + 8f) / 2f
+        for (i in 0 until 8) for (k in 0 until 5) add(o, ShapeKind.STONE, columnsLeft + i * 20f, 139f - (k + 1) * 7f + 2f, 8f, 5f)
+        // The top beam, and the stepped pediment above it.
+        centredRow(16, 104f - 7f + 2f)
         var n = 15
         var rr = 0
         while (n >= 1) {
-            val y = 97f - (rr + 1) * 7f + 2f
-            val x0 = 130f - (n * 10f - 2f) / 2f
-            for (i in 0 until n) add(o, ShapeKind.STONE, x0 + i * 10f, y, 8f, 5f, Tone.OWN, roof = true)
+            centredRow(n, 97f - (rr + 1) * 7f + 2f, roof = true)
             n -= 2
             rr++
         }

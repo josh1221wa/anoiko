@@ -179,4 +179,40 @@ class SettlementSceneTest {
         assertEquals(0, Settlement.details(647))
         assertEquals(1, Settlement.details(648))
     }
+
+    // ---- The Parthenon stands straight ---------------------------------------------------------
+
+    @Test
+    fun everyRowOfTheParthenonIsCentredOnTheSameLine() {
+        // The temple's stones are the gold ones above the houses on the ground (y < 175).
+        val rows = SettlementScene.shapes(10)
+            .filter { it.kind == ShapeKind.STONE && it.tone == Tone.OWN && it.block.y < 175f }
+            .groupBy { it.block.y }
+        assertTrue(rows.size >= 14, "base, columns, beam and pediment make many rows")
+        rows.forEach { (y, stones) ->
+            val centre = (stones.minOf { it.block.x } + stones.maxOf { it.block.right }) / 2f
+            assertEquals(130f, centre, 0.15f, "the row at y=$y is centred at $centre")
+        }
+    }
+
+    @Test
+    fun theColumnsAreAsWideAsTheRoofAboveThem() {
+        val stones = SettlementScene.shapes(10).filter { it.kind == ShapeKind.STONE && it.tone == Tone.OWN && it.block.y < 175f }
+        val roofRows = stones.filter { it.roof }
+        val roofLeft = roofRows.minOf { it.block.x }
+        val roofRight = roofRows.maxOf { it.block.right }
+        val columns = stones.filter { !it.roof && it.block.y in 100f..135f }
+        assertEquals(roofLeft, columns.minOf { it.block.x }, 0.15f)
+        assertEquals(roofRight, columns.maxOf { it.block.right }, 0.15f)
+    }
+
+    @Test
+    fun theBaseStepsInHalfAStoneLikeCourses() {
+        val base = SettlementScene.shapes(10)
+            .filter { it.kind == ShapeKind.STONE && it.tone == Tone.OWN && it.block.y in 138f..156f }
+            .groupBy { it.block.y }.toSortedMap(compareByDescending { it }).values.map { row -> row.minOf { it.block.x } }
+        assertEquals(3, base.size)
+        assertEquals(5f, base[1] - base[0], 0.15f)
+        assertEquals(base[0], base[2], 0.15f)
+    }
 }
