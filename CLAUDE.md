@@ -86,7 +86,7 @@ The goals are a consistent feel on every platform, native performance and long-t
 Full mockups live in [`design/`](design/README.md): foundations, app map, every screen with its variants, and the two building-stage boards. Source files are in `design/canvas-source/`, and standalone pages are in `design/mockups/` (start at `index.html`). The mockups and this file must stay in sync: when a decision changes, update both. After changing the source files, run `node design/build-previews.mjs`.
 
 - **Onboarding (3 steps after Welcome):**
-  - **Habit:** nothing is preselected, and Continue stays off until a habit is picked (decided 2026-12-25). Pick from a preset list, or "Something else" with a name of up to 40 characters. The choice only tunes the suggested triggers and is never shown elsewhere. The streak can't be renamed anywhere, and Today always says "My streak".
+  - **Habit:** nothing is preselected, and Continue stays off until a habit is picked (decided 2026-12-25). Pick from a preset list, or "Something else" with a name of up to 40 characters. The choice changes nothing else for now: everyone gets the same trigger chips, and tuning them to the habit is left for later (decided 2026-12-25). It is never shown elsewhere. The streak can't be renamed anywhere, and Today always says "My streak".
   - **Reasons:** tap up to 3 preset chips, or "Write your own" (one, up to 60 characters). Skippable.
   - **Privacy:** a single app-lock switch (off and explained when the phone has no screen lock). Welcome also offers "Restore from a backup file".
 

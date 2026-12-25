@@ -258,7 +258,7 @@ fun HabitScreen(
             }
             Text(
                 if (kind == HabitKind.OTHER) "Up to ${Vocabulary.HABIT_LABEL_MAX} characters. Only you see this."
-                else "Only you see this. It tunes the suggested triggers.",
+                else "Only you see this.",
                 style = Anoiko.type.body.copy(fontSize = 13.sp, lineHeight = 18.sp),
                 color = Anoiko.colors.muted,
             )
