@@ -1,8 +1,25 @@
+import java.util.Properties
+
 plugins {
     // AGP 9 compiles Kotlin itself ("built-in Kotlin"); only the Compose compiler plugin is added.
     alias(libs.plugins.android.application)
     alias(libs.plugins.compose.compiler)
 }
+
+// Release signing (see RELEASING.md): environment variables first, then keystore.properties in the
+// repository folder, which Git ignores. Without them everything still builds; the release APK is unsigned.
+val signingFile = Properties().apply {
+    val file = rootProject.file("keystore.properties")
+    if (file.exists()) file.inputStream().use { load(it) }
+}
+
+fun signingValue(variable: String, property: String): String? =
+    (providers.environmentVariable(variable).orNull ?: signingFile.getProperty(property))?.takeIf { it.isNotBlank() }
+
+val releaseStoreFile = signingValue("ANOIKO_KEYSTORE_FILE", "storeFile")
+val releaseStorePassword = signingValue("ANOIKO_KEYSTORE_PASSWORD", "storePassword")
+val releaseKeyAlias = signingValue("ANOIKO_KEY_ALIAS", "keyAlias")
+val canSignRelease = releaseStoreFile != null && releaseStorePassword != null && releaseKeyAlias != null
 
 android {
     // Placeholder until the final app ID is chosen (it can't change after a Play Store release).
@@ -17,8 +34,20 @@ android {
         versionName = "0.1.0"
     }
 
+    signingConfigs {
+        if (canSignRelease) {
+            create("release") {
+                storeFile = rootProject.file(releaseStoreFile!!)
+                storePassword = releaseStorePassword
+                keyAlias = releaseKeyAlias
+                keyPassword = signingValue("ANOIKO_KEY_PASSWORD", "keyPassword") ?: releaseStorePassword
+            }
+        }
+    }
+
     buildTypes {
         release {
+            signingConfig = signingConfigs.findByName("release")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")

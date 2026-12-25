@@ -19,6 +19,8 @@ Built with Kotlin Multiplatform and Compose Multiplatform. You need JDK 17+ and 
 ./gradlew :apps:android:assembleDebug
 ```
 
+Signed releases are described in [`apps/android/RELEASING.md`](apps/android/RELEASING.md).
+
 | Folder | What it is |
 |---|---|
 | `shared/core` | Rules shared by every platform: the event log, streak math, milestones, calendar, encrypted backup |
