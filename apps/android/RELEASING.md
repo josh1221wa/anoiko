@@ -36,7 +36,11 @@ storePassword=YOUR_PASSWORD
 keyAlias=anoiko
 ```
 
-Then build (`JAVA_HOME` must point to a JDK 17 or newer):
+Then build. The first command tells Gradle where Java is, and lasts until you close the terminal:
+
+```powershell
+$env:JAVA_HOME = "D:\Android Studio\jbr"
+```
 
 ```powershell
 .\gradlew.bat :apps:android:assembleRelease
