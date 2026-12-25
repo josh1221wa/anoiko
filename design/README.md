@@ -28,7 +28,7 @@ The pages need an internet connection only to load the Literata and Inter fonts 
 | Today | 05 Today · 06 Reset sheet · 07 After a reset · 08 Milestone moment · 09 Today in Parchment |
 | Urges & Steady | 10 Steady · 11 Log an urge · 12 Urges tab · 12b Empty state |
 | Progress & milestones | 13 Progress tab · 13b Calendar with a relapse tapped · 13c Calendar with a held day tapped |
-| Settings, backup & lock | 15 Settings · 16 Export backup · 17 App lock |
+| Settings, backup & lock | 15 Settings · 16 Export backup · 17 App lock · 17b App lock without a screen lock |
 | Wall stages | 18 First course → Home (days 14–365) · 19 Today at 95 days |
 | Settlement stages | 20 Hearth → Parthenon (days 548–3,650) · 21 Today at 2 years |
 

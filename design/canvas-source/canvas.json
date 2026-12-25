@@ -33,7 +33,7 @@
     "Settings.dc.html": {
       "h": 964,
       "title": "Settings, backup & lock",
-      "w": 1330,
+      "w": 1760,
       "x": 3250,
       "y": 4970
     },
@@ -93,7 +93,7 @@
     },
     "t3": {
       "kind": "title1",
-      "maxW": 4580,
+      "maxW": 5010,
       "text": "Screens: urges, progress & settings",
       "w": 240,
       "x": 0,
