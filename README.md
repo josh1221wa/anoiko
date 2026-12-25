@@ -1,25 +1,41 @@
-# Anoiko
+# ![Anoiko: I rebuild.](design/banner.png)
 
 *ανοικοδομώ (anoikodomó): "I rebuild."*
 
-Anoiko is a calm, private streak counter for people rebuilding after a habit, such as quitting porn or any other habit you want to leave behind. Every clean day builds your wall, and over time the wall grows into a house, then a city.
+Anoiko is a calm, private streak counter for people rebuilding after a habit. It was made with quitting porn in mind and works for any habit you want to leave behind. Every clean day lays a stone. In time the wall becomes a house, and then a city.
 
-- **Private by design:** no account, no server, no analytics. Everything stays on your phone, and backups are encrypted files that you control.
-- **Non-shaming:** a relapse brings the wall down and you build again. Your best streak stays on record.
-- **Open source and free forever.**
+**[Download for Android](https://github.com/josh1221wa/anoiko/releases/latest)** (8.0 or newer) · [Website](https://josh1221wa.github.io/anoiko/) · [Privacy policy](PRIVACY.md)
 
-**Status:** early development, Android first. See [`design/`](design/README.md) for the mockups, [`spec/`](spec/data-model.md) for the data and backup formats, and [`CLAUDE.md`](CLAUDE.md) for the full product and design spec.
+## What's in it
 
-## Building
+- **A quiet counter:** days, hours and minutes since you began, with your best streak beside it.
+- **The wall:** 19 milestones, from First stone on day 1 to Parthenon at ten years.
+- **Steady:** for the moment an urge hits, with slow breathing, your own reasons and a ten minute timer.
+- **Urge log:** optional notes on strength and triggers, and the times of day that are hardest.
+- **Calendar:** held days and resets, month by month.
+- **App lock:** your phone's fingerprint, face or screen lock.
+- **Encrypted backup:** a file locked with your passphrase, kept wherever you choose.
 
-Built with Kotlin Multiplatform and Compose Multiplatform. You need JDK 17+ and the Android SDK; installing [Android Studio](https://developer.android.com/studio) gives you both. Open the project folder in Android Studio, or use the command line:
+A relapse is not a failure here. It brings the wall down and you build it again, with your best streak as the height to beat. There is no red, no confetti and no lecture.
+
+## Private by design
+
+No account, server, ads, analytics or tracking. The app has no internet permission, Android's cloud backup is turned off for its data, and after setup the habit is not named on screen. Your data leaves the phone only when you export it.
+
+## Install
+
+Download the APK from the [latest release](https://github.com/josh1221wa/anoiko/releases/latest) on your phone and open it. Android may ask you to allow your browser to install apps. Each release includes a SHA-256 checksum of the APK.
+
+## For developers
+
+Built with Kotlin Multiplatform and Compose Multiplatform. Android comes first; other platforms are planned.
+
+You need JDK 17+ and the Android SDK ([Android Studio](https://developer.android.com/studio) gives you both). Open the folder in Android Studio, or use the command line:
 
 ```bash
-./gradlew :shared:core:testAndroidHostTest :apps:android:testDebugUnitTest
+./gradlew :shared:core:testAndroidHostTest :shared:ui:testAndroidHostTest :apps:android:testDebugUnitTest
 ./gradlew :apps:android:assembleDebug
 ```
-
-Signed releases are described in [`apps/android/RELEASING.md`](apps/android/RELEASING.md).
 
 | Folder | What it is |
 |---|---|
@@ -28,15 +44,14 @@ Signed releases are described in [`apps/android/RELEASING.md`](apps/android/RELE
 | `apps/android` | The Android app |
 | `spec/` | The platform-neutral contract and the test cases every platform must pass |
 | `design/` | Design mockups, and a slider page that shows the wall on any day |
+| `site/` | The website. Build it with `node site/build.mjs`, then open `site/build/index.html` |
 | `third_party/` | Licences of bundled third-party material (the fonts) |
 
-## Privacy
-
-What you enter stays on your phone. See the [privacy policy](PRIVACY.md).
+Further reading: the [data model](spec/data-model.md), the [backup format](spec/backup-format.md), the [design mockups](design/README.md), [how releases are signed](apps/android/RELEASING.md), and [`CLAUDE.md`](CLAUDE.md) for the full product spec.
 
 ## Fonts
 
-The app bundles [Literata](https://github.com/googlefonts/literata) and [Inter](https://github.com/rsms/inter), both under the SIL Open Font License 1.1 (see `third_party/fonts/`).
+The app and website use [Literata](https://github.com/googlefonts/literata) and [Inter](https://github.com/rsms/inter), both under the SIL Open Font License 1.1 (see `third_party/fonts/`).
 
 ## License
 
