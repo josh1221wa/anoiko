@@ -28,6 +28,10 @@ Built with Kotlin Multiplatform and Compose Multiplatform. You need JDK 17+ and 
 | `design/` | Design mockups, and a slider page that shows the wall on any day |
 | `third_party/` | Licences of bundled third-party material (the fonts) |
 
+## Privacy
+
+What you enter stays on your phone. See the [privacy policy](PRIVACY.md).
+
 ## Fonts
 
 The app bundles [Literata](https://github.com/googlefonts/literata) and [Inter](https://github.com/rsms/inter), both under the SIL Open Font License 1.1 (see `third_party/fonts/`).
