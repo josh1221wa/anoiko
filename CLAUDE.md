@@ -1,6 +1,6 @@
 # Anoiko
 
-A habit-recovery streak app. It counts how long a user has stayed clean from a bad habit. The main use case is quitting porn/masturbation, but the app must work for any habit.
+A habit-recovery streak app. It counts how long a user has stayed clean from a bad habit. It works for any habit someone wants to leave behind. No single habit is the focus, in the app or in any copy about it (decided 2026-12-25).
 
 ## Brand
 
@@ -102,7 +102,7 @@ Full mockups live in [`design/`](design/README.md): foundations, app map, every 
 
 ## Hard rules
 
-- **Never use "NoFap"** anywhere: app name, store title or subtitle, icon, domain, marketing copy, UI text, or code identifiers. It is a registered US trademark of NoFap LLC (Reg. 4724471, covering habit-tracking tech for porn/masturbation), and their guidelines forbid using it in apps. Use generic terms instead: "quit porn", "porn-free streak", "no PMO", "habit recovery tracker".
+- **Never use "NoFap"** anywhere: app name, store title or subtitle, icon, domain, marketing copy, UI text, or code identifiers. It is a registered US trademark of NoFap LLC (Reg. 4724471, covering habit-tracking tech for porn/masturbation), and their guidelines forbid using it in apps. Use generic terms instead: "habit recovery tracker", "streak counter".
 - **Privacy first.** Anoiko is for users worldwide and handles some of the most sensitive data there is. Data about someone's sex life or health is protected under laws such as the EU GDPR (special-category data, Art. 9), and similar rules exist in many other countries. Design to the strictest standard, so the app is acceptable everywhere:
   - no network calls, analytics, tracking SDKs, ad SDKs or remote crash reporting that sends user data
   - the habit is never named on any screen after onboarding, in the app label or in notifications; with app lock on, the recent-apps preview is hidden too
