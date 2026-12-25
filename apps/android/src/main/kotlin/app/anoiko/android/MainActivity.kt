@@ -58,6 +58,7 @@ import app.anoiko.ui.screens.ImportScreen
 import app.anoiko.ui.screens.LockScreen
 import app.anoiko.ui.screens.LogUrgeScreen
 import app.anoiko.ui.screens.OnboardingFlow
+import app.anoiko.ui.screens.PrivacyPolicyScreen
 import app.anoiko.ui.screens.ProgressScreen
 import app.anoiko.ui.screens.SettingsScreen
 import app.anoiko.ui.screens.SteadyScreen
@@ -194,6 +195,7 @@ private enum class Overlay(val parent: Overlay?) {
     EDIT_REASONS(SETTINGS),
     EXPORT(SETTINGS),
     IMPORT(SETTINGS),
+    PRIVACY_POLICY(SETTINGS),
 }
 
 /**
@@ -299,7 +301,12 @@ private fun MainFlow(
             onEditReasons = { overlay = Overlay.EDIT_REASONS },
             onExport = { overlay = Overlay.EXPORT },
             onImport = { overlay = Overlay.IMPORT },
+            onPrivacyPolicy = { overlay = Overlay.PRIVACY_POLICY },
             onDeleteEverything = vm::deleteEverything,
+        )
+        Overlay.PRIVACY_POLICY -> PrivacyPolicyScreen(
+            markdown = remember { container.privacyPolicy() },
+            onBack = { overlay = Overlay.SETTINGS },
         )
         Overlay.EDIT_TIMES -> EditTimesScreen(
             rows = s.markers,

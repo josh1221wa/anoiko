@@ -63,6 +63,7 @@ fun SettingsScreen(
     onEditReasons: () -> Unit,
     onExport: () -> Unit,
     onImport: () -> Unit,
+    onPrivacyPolicy: () -> Unit,
     onDeleteEverything: () -> Unit,
 ) {
     var choosingTheme by rememberSaveable { mutableStateOf(false) }
@@ -105,6 +106,8 @@ fun SettingsScreen(
             }
             SettingsGroup("About") {
                 SettingsRow("Open source, free forever", detail = "View the code · version $versionName", leading = Icon.CODE, onClick = { showingAbout = true })
+                RowDivider()
+                SettingsRow("Privacy policy", leading = Icon.SHIELD, onClick = onPrivacyPolicy)
             }
         }
     }

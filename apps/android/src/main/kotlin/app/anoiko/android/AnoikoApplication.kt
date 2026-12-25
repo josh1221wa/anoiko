@@ -26,7 +26,7 @@ class SharedPreferencesKeyValueStore(private val prefs: SharedPreferences) : Key
 }
 
 /** App-wide singletons. Everything lives in app-private storage; nothing is sent anywhere. */
-class AppContainer(context: Context) {
+class AppContainer(private val context: Context) {
     val store: EventStore = FileEventStore(File(context.filesDir, "events.jsonl"))
 
     val settings = SettingsStore(SharedPreferencesKeyValueStore(context.getSharedPreferences("settings", Context.MODE_PRIVATE)))
@@ -42,6 +42,9 @@ class AppContainer(context: Context) {
     }.getOrNull() ?: "0.1.0"
 
     val backup = BackupService(appLabel = "android $versionName")
+
+    /** PRIVACY.md, which the build copies into the app (see build.gradle.kts). */
+    fun privacyPolicy(): String = context.assets.open("PRIVACY.md").bufferedReader().use { it.readText() }
 
     val installId = InstallId(SharedPreferencesKeyValueStore(context.getSharedPreferences("device", Context.MODE_PRIVATE)))
 }

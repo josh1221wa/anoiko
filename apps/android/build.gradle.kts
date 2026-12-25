@@ -64,6 +64,33 @@ android {
     }
 }
 
+// The privacy policy is shown in Settings › About, so PRIVACY.md itself goes into the app's assets.
+abstract class CopyPrivacyPolicy : DefaultTask() {
+    @get:InputFile
+    @get:PathSensitive(PathSensitivity.NONE)
+    abstract val policy: RegularFileProperty
+
+    @get:OutputDirectory
+    abstract val assets: DirectoryProperty
+
+    @TaskAction
+    fun copy() {
+        policy.get().asFile.copyTo(assets.get().file("PRIVACY.md").asFile, overwrite = true)
+    }
+}
+
+val privacyPolicyFile = rootProject.layout.projectDirectory.file("PRIVACY.md")
+val copyPrivacyPolicy = tasks.register<CopyPrivacyPolicy>("copyPrivacyPolicy") { policy.set(privacyPolicyFile) }
+
+androidComponents.onVariants { variant ->
+    variant.sources.assets?.addGeneratedSourceDirectory(copyPrivacyPolicy, CopyPrivacyPolicy::assets)
+}
+
+tasks.withType<Test>().configureEach {
+    inputs.file(privacyPolicyFile)
+    systemProperty("anoiko.privacyPolicy", privacyPolicyFile.asFile.absolutePath)
+}
+
 kotlin {
     compilerOptions {
         optIn.add("kotlin.time.ExperimentalTime")
