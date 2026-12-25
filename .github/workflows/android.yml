@@ -1,0 +1,81 @@
+name: Android
+
+# Runs when the Android app, the shared code, the spec or the build setup change.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "apps/android/**"
+      - "shared/**"
+      - "spec/**"
+      - "design/wall-by-day*"
+      - "third_party/**"
+      - "gradle/**"
+      - "*.gradle.kts"
+      - "gradle.properties"
+      - "gradlew"
+      - "gradlew.bat"
+      - ".github/workflows/android.yml"
+  pull_request:
+    paths:
+      - "apps/android/**"
+      - "shared/**"
+      - "spec/**"
+      - "design/wall-by-day*"
+      - "third_party/**"
+      - "gradle/**"
+      - "*.gradle.kts"
+      - "gradle.properties"
+      - "gradlew"
+      - "gradlew.bat"
+      - ".github/workflows/android.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      # The README asks for JDK 17 or newer, so test with the oldest one.
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Accept Android SDK licences
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+
+      - name: Tests (shared core, shared UI, Android app)
+        run: ./gradlew :shared:core:testAndroidHostTest :shared:ui:testAndroidHostTest :apps:android:testDebugUnitTest --console=plain
+
+      - name: Debug APK
+        run: ./gradlew :apps:android:assembleDebug --console=plain
+
+      # A test build for trying the app on a phone. It is signed with the throwaway debug key,
+      # so it is not a release. Kept for 14 days.
+      - uses: actions/upload-artifact@v4
+        with:
+          name: anoiko-debug-apk
+          path: apps/android/build/outputs/apk/debug/*.apk
+          retention-days: 14
+          if-no-files-found: error
+
+      - name: Keep the test reports when something fails
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-reports
+          path: "**/build/reports/tests/"
+          retention-days: 7
+          if-no-files-found: ignore
