@@ -91,7 +91,8 @@ fun OnboardingFlow(
     onRestore: () -> Unit,
     onComplete: (OnboardingResult) -> Unit,
 ) {
-    var kind by rememberSaveable { mutableStateOf(HabitKind.PORN) }
+    // Nothing is chosen for the user.
+    var kind by rememberSaveable { mutableStateOf<HabitKind?>(null) }
     var label by rememberSaveable { mutableStateOf("") }
     var startedMillis by rememberSaveable { mutableLongStateOf(NOW) }
     var reasons by rememberSaveable(stateSaver = ReasonSelection.Saver) { mutableStateOf(ReasonSelection()) }
@@ -119,10 +120,11 @@ fun OnboardingFlow(
             onLock = { lock = it },
             onBack = { onStepChange(2) },
             onFinish = {
-                onComplete(
+                val chosen = kind
+                if (chosen == null) onStepChange(1) else onComplete(
                     OnboardingResult(
-                        kind = kind,
-                        label = label.trim().takeIf { kind == HabitKind.OTHER && it.isNotEmpty() },
+                        kind = chosen,
+                        label = label.trim().takeIf { chosen == HabitKind.OTHER && it.isNotEmpty() },
                         startedAt = startedMillis.takeIf { it != NOW }?.let { Instant.fromEpochMilliseconds(it) },
                         reasons = reasons.toReasons(),
                         appLock = lock && lockAvailable,
@@ -198,10 +200,14 @@ private val habitOptions = listOf(
     HabitKind.OTHER to "Something else",
 )
 
+/** Continue needs a habit, and "Something else" also needs a name. */
+internal fun habitChosen(kind: HabitKind?, label: String): Boolean =
+    kind != null && (kind != HabitKind.OTHER || label.isNotBlank())
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun HabitScreen(
-    kind: HabitKind,
+    kind: HabitKind?,
     onKind: (HabitKind) -> Unit,
     label: String,
     onLabel: (String) -> Unit,
@@ -210,7 +216,6 @@ fun HabitScreen(
     onBack: () -> Unit,
     onContinue: () -> Unit,
 ) {
-    val labelOk = kind != HabitKind.OTHER || label.isNotBlank()
     var picking by rememberSaveable { mutableStateOf(false) }
     val zone = TimeZone.currentSystemDefault()
 
@@ -270,7 +275,7 @@ fun HabitScreen(
                 }
             }
         },
-        bottom = { PrimaryButton("Continue", onContinue, enabled = labelOk) },
+        bottom = { PrimaryButton("Continue", onContinue, enabled = habitChosen(kind, label)) },
     )
 
     if (picking) {
