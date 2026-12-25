@@ -57,6 +57,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import app.anoiko.ui.Formatting
 import app.anoiko.ui.MilestoneMomentUi
+import app.anoiko.ui.ResetCopy
 import app.anoiko.ui.components.AnoikoMark
 import app.anoiko.ui.components.ChoiceChip
 import app.anoiko.ui.components.DateTimePickerDialog
@@ -180,6 +181,7 @@ fun TodayScreen(
 
     if (confirmingReset) {
         ResetSheet(
+            days = state.days,
             bestDays = maxOf(state.bestDays, state.days),
             streakStartedAt = state.streakStartedAt,
             offerLogging = true,
@@ -230,11 +232,12 @@ private enum class Picking { NONE, TIME_TODAY, DATE_TIME }
 
 /**
  * Begin a new course (mockup 06): when it happened, and "Log what led to it" (on by default, when
- * [offerLogging]). Used from Today's "Reset counter" and when a relapsed urge is saved.
+ * [offerLogging]). A long streak ([days]) gets gentler words. Used from Today's "Reset counter" and when a relapsed urge is saved.
  */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun ResetSheet(
+    days: Int,
     bestDays: Int,
     streakStartedAt: Instant,
     offerLogging: Boolean,
@@ -247,6 +250,8 @@ fun ResetSheet(
     var picking by rememberSaveable { mutableStateOf(Picking.NONE) }
     var logIt by rememberSaveable { mutableStateOf(true) }
     val picked = if (whenChoice == When.JUST_NOW) null else Instant.fromEpochMilliseconds(pickedMillis)
+
+    val words = ResetCopy.text(days, bestDays)
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -261,11 +266,9 @@ fun ResetSheet(
             Text("Begin a new course", style = Anoiko.type.display.copy(fontWeight = FontWeight.Normal), color = Anoiko.colors.text)
             Text(
                 buildAnnotatedString {
-                    append("The wall comes down and the counter goes back to zero. You build again from the first stone. ")
-                    withStyle(SpanStyle(color = Anoiko.colors.text)) {
-                        append("${Formatting.count(bestDays)} ${if (bestDays == 1) "day stays" else "days stay"} your best")
-                    }
-                    append(", the height to beat.")
+                    append(words.lead)
+                    withStyle(SpanStyle(color = Anoiko.colors.text)) { append(words.best) }
+                    append(words.end)
                 },
                 style = Anoiko.type.body,
                 color = Anoiko.colors.muted,

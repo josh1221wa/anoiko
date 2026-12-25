@@ -283,6 +283,7 @@ private fun MainFlow(
             )
             pendingDraft?.let { draft ->
                 ResetSheet(
+                    days = s.today.days,
                     bestDays = maxOf(s.today.bestDays, s.today.days),
                     streakStartedAt = s.today.streakStartedAt,
                     offerLogging = false, // they are logging it right now
