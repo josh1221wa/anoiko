@@ -18,7 +18,7 @@ A habit-recovery streak app. It counts how long a user has stayed clean from a b
 | Repo | **One monorepo** with each platform in its own folder. See Tech stack below |
 | Accounts / storage | **Local-only.** No accounts, no server; data never leaves the device. Backup is an encrypted export/import file the user controls |
 | License / money | **Open source under GPL-3.0-or-later, free forever.** No monetization, ads, paywalls or in-app purchases |
-| Distribution | **GitHub Releases** (a signed APK, since 1.0.0 on 2026-12-25), and Google Play next. The website in `site/` goes on GitHub Pages; no domain of our own (decided 2026-12-25) |
+| Distribution | **GitHub Releases** (a signed APK, since 1.0.0 on 2026-12-25), while Google Play is on hold for now. The website in `site/` goes on GitHub Pages; no domain of our own (decided 2026-12-25) |
 
 ## v1 scope
 
