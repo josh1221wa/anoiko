@@ -39,7 +39,7 @@ class AppContainer(private val context: Context) {
 
     val versionName: String = runCatching {
         context.packageManager.getPackageInfo(context.packageName, 0).versionName
-    }.getOrNull() ?: "0.1.0"
+    }.getOrNull() ?: "1.0.0"
 
     val backup = BackupService(appLabel = "android $versionName")
 

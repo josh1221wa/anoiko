@@ -72,11 +72,11 @@ gh secret set ANOIKO_KEY_ALIAS
 2. Tag that commit with the same version and push the tag:
 
 ```powershell
-git tag android/v0.1.0
+git tag android/v1.0.0
 ```
 
 ```powershell
-git push origin android/v0.1.0
+git push origin android/v1.0.0
 ```
 
 GitHub then runs the tests, builds and signs the APK, checks the signature, and publishes it with its SHA-256 checksum as a GitHub Release. It stops if the tag and `versionName` differ or a secret is missing. Downloads are public only when the repository is.

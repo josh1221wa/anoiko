@@ -26,7 +26,7 @@ sealed interface ImportOutcome {
 /** Export and restore, on top of the byte-exact [BackupCodec]. All rules from spec/backup-format.md live here. */
 class BackupService(
     private val codec: BackupCodec = BackupCodec(),
-    /** Informational, written into the file for support (for example "android 0.1.0"). */
+    /** Informational, written into the file for support (for example "android 1.0.0"). */
     private val appLabel: String = "android",
     /** Key-derivation cost for new files. Tests use a cheaper setting; the app uses the default. */
     private val kdf: KdfParams = KdfParams.DEFAULT,

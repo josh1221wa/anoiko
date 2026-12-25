@@ -1,6 +1,6 @@
 name: Android release
 
-# Pushing a tag such as android/v0.1.0 builds the signed APK and publishes it as a GitHub Release.
+# Pushing a tag such as android/v1.0.0 builds the signed APK and publishes it as a GitHub Release.
 # Setup and the secrets it needs: apps/android/RELEASING.md
 on:
   push:
