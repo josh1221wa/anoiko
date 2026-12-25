@@ -7,9 +7,11 @@ import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -76,9 +78,10 @@ fun ProgressScreen(
             Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(start = 24.dp, end = 24.dp, top = 12.dp, bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                StatCard("Current streak", state.currentDays, Modifier.weight(1f))
-                StatCard("Best streak", state.bestDays, Modifier.weight(1f))
+            // Same height for both, also when large text wraps one of the labels.
+            Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                StatCard("Current streak", state.currentDays, Modifier.weight(1f).fillMaxHeight())
+                StatCard("Best streak", state.bestDays, Modifier.weight(1f).fillMaxHeight())
             }
             CalendarCard(state, onPreviousMonth, onNextMonth, onSelectDay)
             state.dayCard?.let { card ->

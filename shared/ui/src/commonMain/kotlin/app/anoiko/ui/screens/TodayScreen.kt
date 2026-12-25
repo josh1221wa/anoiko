@@ -131,7 +131,7 @@ fun TodayScreen(
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 Text("CURRENT STREAK", style = Anoiko.type.label, color = Anoiko.colors.muted)
-                Text(state.days.toString(), style = Anoiko.type.counter, color = Anoiko.colors.text)
+                Text(Formatting.count(state.days), style = Anoiko.type.counter, color = Anoiko.colors.text)
                 Text(if (state.days == 1) "day" else "days", style = Anoiko.type.title.copy(fontWeight = FontWeight.Normal), color = Anoiko.colors.muted)
                 Text(
                     "${state.hours} h ${state.minutes.toString().padStart(2, '0')} min",
@@ -196,7 +196,7 @@ private fun Stat(label: String, value: Int, singular: String, plural: String) {
     Text(
         buildAnnotatedString {
             append("$label ")
-            withStyle(SpanStyle(color = Anoiko.colors.text, fontWeight = FontWeight.SemiBold)) { append(value.toString()) }
+            withStyle(SpanStyle(color = Anoiko.colors.text, fontWeight = FontWeight.SemiBold)) { append(Formatting.count(value)) }
             append(" ")
             append(if (value == 1) singular else plural)
         },
@@ -263,7 +263,7 @@ fun ResetSheet(
                 buildAnnotatedString {
                     append("The wall comes down and the counter goes back to zero. You build again from the first stone. ")
                     withStyle(SpanStyle(color = Anoiko.colors.text)) {
-                        append("$bestDays ${if (bestDays == 1) "day stays" else "days stay"} your best")
+                        append("${Formatting.count(bestDays)} ${if (bestDays == 1) "day stays" else "days stay"} your best")
                     }
                     append(", the height to beat.")
                 },
@@ -332,12 +332,13 @@ fun ResetSheet(
 
 /**
  * The milestone moment (mockup 08): a quiet centred card over a scrim, with a little wall, the day,
- * the building's name and what comes next.
+ * the building's name and what comes next. The dialog window dims the whole screen itself; a second
+ * scrim here would stop at the system bars and leave lighter strips there.
  */
 @Composable
 private fun MilestoneMoment(moment: MilestoneMomentUi, onKeepBuilding: () -> Unit) {
     Dialog(onDismissRequest = onKeepBuilding, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        Box(Modifier.fillMaxSize().background(Anoiko.colors.scrim).clickable(onClick = onKeepBuilding)) {
+        Box(Modifier.fillMaxSize().clickable(interactionSource = null, indication = null, onClick = onKeepBuilding)) {
             Column(
                 Modifier
                     .padding(start = 24.dp, end = 24.dp, top = 168.dp)
