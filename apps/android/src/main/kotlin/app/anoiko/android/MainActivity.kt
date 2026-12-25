@@ -27,6 +27,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -156,18 +157,26 @@ private fun AnoikoApp(
         }
     }
 
-    when {
-        lockShowing -> LockScreen(
+    // The lock screen takes the app's place. This keeps the tab, the open screen and half-filled forms
+    // for after the unlock.
+    val appScreens = rememberSaveableStateHolder()
+    if (lockShowing) {
+        LockScreen(
             message = if (lockNotice == LockNotice.TRY_AGAIN) "Couldn't unlock. Try again." else null,
             screenLockMissing = lockNotice == LockNotice.NO_SCREEN_LOCK,
             onUnlock = { unlock() },
             onSetUpScreenLock = onSetUpScreenLock,
         )
-        restoring -> RestoreHost(vm, container, hasLocalData = vm.hasData, onClose = { restoring = false })
-        else -> when (val s = state) {
-            AppState.Loading -> Box(Modifier.fillMaxSize().background(Anoiko.colors.background))
-            AppState.Onboarding -> OnboardingHost(vm, authenticator, onRestore = { restoring = true })
-            is AppState.Ready -> MainFlow(s, vm, container, authenticator, onForceNight)
+    } else {
+        appScreens.SaveableStateProvider("app") {
+            when {
+                restoring -> RestoreHost(vm, container, hasLocalData = vm.hasData, onClose = { restoring = false })
+                else -> when (val s = state) {
+                    AppState.Loading -> Box(Modifier.fillMaxSize().background(Anoiko.colors.background))
+                    AppState.Onboarding -> OnboardingHost(vm, authenticator, onRestore = { restoring = true })
+                    is AppState.Ready -> MainFlow(s, vm, container, authenticator, onForceNight)
+                }
+            }
         }
     }
 }
@@ -359,7 +368,6 @@ private fun ExportHost(vm: AnoikoViewModel, container: AppContainer, onBack: () 
     var pending by remember { mutableStateOf<ExportedBackup?>(null) }
 
     val saver = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { uri ->
-        container.appLock.clearSkip()
         val backup = pending
         pending = null
         busy = false
@@ -384,7 +392,6 @@ private fun ExportHost(vm: AnoikoViewModel, container: AppContainer, onBack: () 
                 runCatching { vm.exportBackup(passphrase) }
                     .onSuccess {
                         pending = it
-                        container.appLock.skipNextBackground()
                         saver.launch(it.fileName)
                     }
                     .onFailure {
@@ -415,7 +422,6 @@ private fun RestoreHost(vm: AnoikoViewModel, container: AppContainer, hasLocalDa
     BackHandler { onClose() }
 
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        container.appLock.clearSkip()
         if (uri == null) {
             onClose()
         } else {
@@ -427,7 +433,6 @@ private fun RestoreHost(vm: AnoikoViewModel, container: AppContainer, hasLocalDa
     LaunchedEffect(Unit) {
         if (!launched) {
             launched = true
-            container.appLock.skipNextBackground()
             picker.launch(arrayOf("*/*"))
         }
     }

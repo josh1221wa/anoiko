@@ -40,26 +40,6 @@ class AppLockStateTest {
     }
 
     @Test
-    fun aFilePickerWeOpenedDoesNotLockOnTheWayOut() {
-        lock.unlock()
-        lock.skipNextBackground()
-        lock.onBackground() // the picker takes the screen
-        assertFalse(lock.locked.value)
-
-        lock.onBackground() // a later, real departure locks as usual
-        assertTrue(lock.locked.value)
-    }
-
-    @Test
-    fun aCancelledPickerClearsTheSkip() {
-        lock.unlock()
-        lock.skipNextBackground()
-        lock.clearSkip() // the picker came back without the app ever stopping
-        lock.onBackground()
-        assertTrue(lock.locked.value)
-    }
-
-    @Test
     fun turningTheLockOffUnlocksAtOnce() {
         assertTrue(lock.locked.value)
         enabled = false

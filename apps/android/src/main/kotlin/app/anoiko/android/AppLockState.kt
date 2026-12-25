@@ -22,30 +22,16 @@ enum class LockNotice {
 class AppLockState(private val isEnabled: () -> Boolean, private val hasScreenLock: () -> Boolean) {
     private val lockedFlow = MutableStateFlow(isEnabled())
     private val noticeFlow = MutableStateFlow<LockNotice?>(null)
-    private var skipNextBackground = false
 
     val locked: StateFlow<Boolean> get() = lockedFlow
     val notice: StateFlow<LockNotice?> get() = noticeFlow
 
-    /** Call when the app goes to the background (not for a screen rotation). */
-    fun onBackground() {
-        if (skipNextBackground) {
-            skipNextBackground = false
-            return
-        }
-        if (isEnabled()) lockedFlow.value = true
-    }
-
     /**
-     * Call right before opening a system screen the app started itself (the file picker for a
-     * backup), so coming back from it doesn't ask again. [clearSkip] must follow when it returns.
+     * Call when the app goes to the background (not for a screen rotation). That includes opening the
+     * file picker for a backup: the app can't tell whether the user then left the phone from there.
      */
-    fun skipNextBackground() {
-        skipNextBackground = true
-    }
-
-    fun clearSkip() {
-        skipNextBackground = false
+    fun onBackground() {
+        if (isEnabled()) lockedFlow.value = true
     }
 
     fun unlock() {
