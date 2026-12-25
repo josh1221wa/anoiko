@@ -2,6 +2,7 @@
 package app.anoiko.android
 
 import android.app.Application
+import android.app.KeyguardManager
 import android.content.Context
 import android.content.SharedPreferences
 import app.anoiko.core.EventStore
@@ -32,7 +33,10 @@ class AppContainer(context: Context) {
     val settings = SettingsStore(SharedPreferencesKeyValueStore(context.getSharedPreferences("settings", Context.MODE_PRIVATE)))
 
     /** Process-wide, so turning the phone doesn't lock the app again. Starts locked when app lock is on. */
-    val appLock = AppLockState(isEnabled = { settings.appLockEnabled })
+    val appLock = AppLockState(
+        isEnabled = { settings.appLockEnabled },
+        hasScreenLock = { context.getSystemService(KeyguardManager::class.java).isDeviceSecure },
+    )
 
     val versionName: String = runCatching {
         context.packageManager.getPackageInfo(context.packageName, 0).versionName

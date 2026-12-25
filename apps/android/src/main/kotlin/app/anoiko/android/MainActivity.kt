@@ -107,7 +107,7 @@ private fun AnoikoRoot(vm: AnoikoViewModel, container: AppContainer, authenticat
     LaunchedEffect(settings.appLockEnabled) { RecentsPrivacy.apply(activity, hidden = settings.appLockEnabled) }
 
     AnoikoTheme(dark = dark) {
-        AnoikoApp(vm, container, authenticator, onForceNight = { forceNight = it })
+        AnoikoApp(vm, container, authenticator, onSetUpScreenLock = { openScreenLockSetup(activity) }, onForceNight = { forceNight = it })
     }
 }
 
@@ -116,13 +116,14 @@ private fun AnoikoApp(
     vm: AnoikoViewModel,
     container: AppContainer,
     authenticator: Authenticator,
+    onSetUpScreenLock: () -> Unit,
     onForceNight: (Boolean) -> Unit,
 ) {
     val state by vm.state.collectAsStateWithLifecycle()
     val settings by vm.settings.collectAsStateWithLifecycle()
     val locked by container.appLock.locked.collectAsStateWithLifecycle()
     var restoring by rememberSaveable { mutableStateOf(false) }
-    var lockMessage by remember { mutableStateOf<String?>(null) }
+    val lockNotice by container.appLock.notice.collectAsStateWithLifecycle()
 
     // Keep the counter current while the app is visible. Minutes are the finest unit shown.
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -141,20 +142,26 @@ private fun AnoikoApp(
     val lockShowing = locked && settings.appLockEnabled
     val unlock = {
         authenticator.authenticate("Unlock Anoiko") { ok ->
-            if (ok) {
-                lockMessage = null
-                container.appLock.unlock()
-            } else {
-                lockMessage = "Couldn't unlock. Try again."
-            }
+            if (ok) container.appLock.unlock() else container.appLock.onUnlockFailed()
         }
     }
     LaunchedEffect(lockShowing) {
-        if (lockShowing) lifecycleOwner.lifecycle.withResumed { unlock() }
+        if (lockShowing) {
+            lifecycleOwner.lifecycle.withResumed { unlock() }
+            // Back from setting up a missing screen lock: ask right away.
+            lifecycleOwner.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+                if (container.appLock.recheckScreenLock()) unlock()
+            }
+        }
     }
 
     when {
-        lockShowing -> LockScreen(message = lockMessage, onUnlock = { unlock() })
+        lockShowing -> LockScreen(
+            message = if (lockNotice == LockNotice.TRY_AGAIN) "Couldn't unlock. Try again." else null,
+            screenLockMissing = lockNotice == LockNotice.NO_SCREEN_LOCK,
+            onUnlock = { unlock() },
+            onSetUpScreenLock = onSetUpScreenLock,
+        )
         restoring -> RestoreHost(vm, container, hasLocalData = vm.hasData, onClose = { restoring = false })
         else -> when (val s = state) {
             AppState.Loading -> Box(Modifier.fillMaxSize().background(Anoiko.colors.background))

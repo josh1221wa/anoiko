@@ -2,17 +2,20 @@
 package app.anoiko.android
 
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class AppLockStateTest {
     private var enabled = true
-    private val lock = AppLockState(isEnabled = { enabled })
+    private var screenLock = true
+    private val lock = AppLockState(isEnabled = { enabled }, hasScreenLock = { screenLock })
 
     @Test
     fun theAppStartsLockedOnlyWhenTheLockIsOn() {
-        assertTrue(AppLockState(isEnabled = { true }).locked.value)
-        assertFalse(AppLockState(isEnabled = { false }).locked.value)
+        assertTrue(AppLockState(isEnabled = { true }, hasScreenLock = { true }).locked.value)
+        assertFalse(AppLockState(isEnabled = { false }, hasScreenLock = { true }).locked.value)
     }
 
     @Test
@@ -31,7 +34,7 @@ class AppLockStateTest {
     @Test
     fun withoutALockNothingEverLocks() {
         enabled = false
-        val unlocked = AppLockState(isEnabled = { enabled })
+        val unlocked = AppLockState(isEnabled = { enabled }, hasScreenLock = { true })
         unlocked.onBackground()
         assertFalse(unlocked.locked.value)
     }
@@ -67,12 +70,57 @@ class AppLockStateTest {
     @Test
     fun turningTheLockOnDoesNotLockTheScreenTheUserIsLookingAt() {
         enabled = false
-        val unlocked = AppLockState(isEnabled = { enabled })
+        val unlocked = AppLockState(isEnabled = { enabled }, hasScreenLock = { true })
         enabled = true
         unlocked.onSettingChanged()
         assertFalse(unlocked.locked.value)
 
         unlocked.onBackground() // it locks the next time the app goes away
         assertTrue(unlocked.locked.value)
+    }
+
+    @Test
+    fun aCancelledOrFailedPromptOffersAnotherTry() {
+        lock.onUnlockFailed()
+        assertEquals(LockNotice.TRY_AGAIN, lock.notice.value)
+        assertTrue(lock.locked.value)
+
+        assertFalse(lock.recheckScreenLock()) // coming back must not open a prompt by itself
+        assertEquals(LockNotice.TRY_AGAIN, lock.notice.value)
+
+        lock.unlock()
+        assertNull(lock.notice.value)
+    }
+
+    @Test
+    fun aRemovedScreenLockKeepsTheAppLockedAndSaysWhy() {
+        screenLock = false
+        lock.onUnlockFailed()
+        assertEquals(LockNotice.NO_SCREEN_LOCK, lock.notice.value)
+        assertTrue(lock.locked.value)
+
+        assertFalse(lock.recheckScreenLock())
+        assertEquals(LockNotice.NO_SCREEN_LOCK, lock.notice.value)
+        assertTrue(lock.locked.value)
+    }
+
+    @Test
+    fun aScreenLockRemovedWhileTheAppWasAwayIsNoticedOnReturn() {
+        lock.onUnlockFailed()
+        screenLock = false
+        assertFalse(lock.recheckScreenLock())
+        assertEquals(LockNotice.NO_SCREEN_LOCK, lock.notice.value)
+    }
+
+    @Test
+    fun settingUpAScreenLockAsksOnceAndStaysLockedUntilThen() {
+        screenLock = false
+        lock.recheckScreenLock()
+        screenLock = true
+
+        assertTrue(lock.recheckScreenLock())
+        assertNull(lock.notice.value)
+        assertTrue(lock.locked.value)
+        assertFalse(lock.recheckScreenLock())
     }
 }

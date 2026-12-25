@@ -253,10 +253,11 @@ private fun ModeRow(title: String, detail: String, selected: Boolean, onClick: (
 
 /**
  * Shown while the app is locked (mockup 17). It says nothing about the habit: the mark, the name, a
- * round fingerprint button and a way in with the phone's PIN.
+ * round fingerprint button and a way in with the phone's PIN. When the phone's screen lock has been
+ * removed ([screenLockMissing]), there is nothing to unlock with, so it offers to set one up instead.
  */
 @Composable
-fun LockScreen(message: String?, onUnlock: () -> Unit) {
+fun LockScreen(message: String?, screenLockMissing: Boolean, onUnlock: () -> Unit, onSetUpScreenLock: () -> Unit) {
     Column(
         Modifier.fillMaxSize().background(Anoiko.colors.background).safeDrawingPadding(),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -268,6 +269,16 @@ fun LockScreen(message: String?, onUnlock: () -> Unit) {
         ) {
             AnoikoMark(size = 64.dp)
             Text("Anoiko", style = Anoiko.type.display.copy(fontSize = 36.sp, lineHeight = 44.sp), color = Anoiko.colors.text)
+            if (screenLockMissing) {
+                Text(
+                    "This phone no longer has a screen lock. Set one up to open Anoiko.",
+                    style = Anoiko.type.body,
+                    color = Anoiko.colors.muted,
+                    textAlign = TextAlign.Center,
+                )
+                PrimaryButton("Set up a screen lock", onSetUpScreenLock)
+                return@Column
+            }
             Spacer(Modifier.height(38.dp)) // with the gap above and below, 56 dp from the name to the button
             Box(
                 Modifier
@@ -281,7 +292,7 @@ fun LockScreen(message: String?, onUnlock: () -> Unit) {
             }
             Text(message ?: "Touch the sensor to unlock", style = Anoiko.type.body, color = Anoiko.colors.muted, textAlign = TextAlign.Center)
         }
-        QuietButton("Use PIN instead", onUnlock)
+        if (!screenLockMissing) QuietButton("Use PIN instead", onUnlock)
         Spacer(Modifier.height(24.dp))
     }
 }

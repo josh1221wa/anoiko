@@ -2,7 +2,11 @@
 package app.anoiko.android
 
 import android.app.Activity
+import android.app.admin.DevicePolicyManager
+import android.content.ActivityNotFoundException
+import android.content.Intent
 import android.os.Build
+import android.provider.Settings
 import android.view.WindowManager
 import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricPrompt
@@ -46,6 +50,23 @@ class Authenticator(private val activity: FragmentActivity) {
                 .setAllowedAuthenticators(allowed)
                 .build(),
         )
+    }
+}
+
+/** Opens Android's own screen lock setup, or the closest settings screen this phone has. */
+fun openScreenLockSetup(activity: Activity) {
+    val screens = listOf(
+        DevicePolicyManager.ACTION_SET_NEW_PASSWORD,
+        Settings.ACTION_SECURITY_SETTINGS,
+        Settings.ACTION_SETTINGS,
+    )
+    for (action in screens) {
+        try {
+            activity.startActivity(Intent(action))
+            return
+        } catch (_: ActivityNotFoundException) {
+            // This phone doesn't have that screen; try the next one.
+        }
     }
 }
 
