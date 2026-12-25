@@ -10,8 +10,8 @@ This policy covers the Anoiko app for Android.
 
 Anoiko is a free, open source app.
 
-- Developer: **[TO ADD BEFORE LAUNCH: the developer name shown in the store listing]**
-- Privacy questions: **[TO ADD BEFORE LAUNCH: an email address or contact form]**
+- Developer: Joshua Varghese Thomji
+- Privacy questions: joshuathomji2003@gmail.com
 
 ## What Anoiko stores on your phone
 

@@ -112,6 +112,6 @@ Full mockups live in [`design/`](design/README.md): foundations, app map, every 
 ## Open items
 
 - [ ] Before launch, check the name "Anoiko" with EUIPO, BOIP (Benelux), Google Play and the domains (anoiko.app / getanoiko.com)
-- [ ] Privacy policy: drafted in `PRIVACY.md` (Google Play requires one even when no data is collected). The app shows it in Settings › About. Before launch, fill in its placeholders and make it reachable at a public URL. Update it whenever the app handles data differently
+- [ ] Privacy policy: drafted in `PRIVACY.md` (Google Play requires one even when no data is collected). The app shows it in Settings › About. Before launch, make it reachable at a public URL. The developer name in it must match the store listing. Update it whenever the app handles data differently
 - [ ] Review the English wording of the milestone cards and the other new screens before launch, and move all text into translations when other languages start
 - [ ] Settings › "Open source, free forever · View the code": once the repository is public, make it open the repo (it shows an About note for now). Opening a browser needs no INTERNET permission
