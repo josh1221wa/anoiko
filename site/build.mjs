@@ -15,7 +15,7 @@ const read = (...p) => fs.readFileSync(path.join(root, ...p), 'utf8');
 
 fs.rmSync(out, { recursive: true, force: true });
 fs.mkdirSync(path.join(out, 'fonts'), { recursive: true });
-for (const f of ['index.html', 'style.css', 'wall.js', 'icon.svg']) fs.copyFileSync(path.join(site, f), path.join(out, f));
+for (const f of ['index.html', 'style.css', 'wall.js', 'icon.svg', 'social.png']) fs.copyFileSync(path.join(site, f), path.join(out, f));
 
 const fontDir = path.join(root, 'shared/ui/src/commonMain/composeResources/font');
 for (const f of fs.readdirSync(fontDir)) fs.copyFileSync(path.join(fontDir, f), path.join(out, 'fonts', f));
