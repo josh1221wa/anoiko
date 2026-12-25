@@ -56,8 +56,8 @@ Your data sits in Anoiko's private storage, which Android keeps separate from ot
 
 Your data stays on your phone until you delete it:
 
-- **Settings › Delete everything** erases your habit, streak, urges, reasons and settings. The random installation ID stays until you clear the app's storage or uninstall it.
-- **Uninstalling Anoiko**, or clearing its storage in Android's settings, removes everything the app stored, including that ID.
+- **Settings › Delete everything** erases your habit, streak, urges, reasons, settings and the random installation ID. If you start again, a new ID is made.
+- **Uninstalling Anoiko**, or clearing its storage in Android's settings, removes everything the app stored.
 - **Backup files** are yours. Anoiko can't delete them, so remove them wherever you saved them.
 
 Because we never receive your data, we have nothing to look up, correct, hand over or delete for you. You can do all of that yourself in the app.

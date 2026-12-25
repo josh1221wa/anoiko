@@ -81,7 +81,7 @@ Per-device preferences stay out of the log and are never synced or backed up as 
 
 ## Delete everything
 
-Settings › Delete everything **physically erases** the local database and settings. It doesn't write an event. (When sync exists, it will also have to delete the synced copy; see [Future: sync](#future-sync).)
+Settings › Delete everything **physically erases** the local database, the settings and the random `deviceId`. A fresh start gets a new one. It doesn't write an event. (When sync exists, it will also have to delete the synced copy; see [Future: sync](#future-sync).)
 
 ## Derivation
 

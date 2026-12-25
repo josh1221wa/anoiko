@@ -77,7 +77,7 @@ class ExportedBackup(val fileName: String, val bytes: ByteArray)
  */
 class AnoikoViewModel(
     private val store: EventStore,
-    private val deviceId: String,
+    private val installId: InstallId,
     private val settingsStore: SettingsStore,
     private val backup: BackupService,
     private val clock: Clock = Clock.System,
@@ -295,6 +295,7 @@ class AnoikoViewModel(
         undoTimer?.cancel()
         events.value = emptyList()
         settingsStore.clear()
+        installId.clear()
         settingsFlow.value = readSettings()
         transient.value = Transient(settingsVersion = transient.value.settingsVersion + 1)
         enqueueWrite { store.clear() }
@@ -329,13 +330,13 @@ class AnoikoViewModel(
 
     private fun habitId(log: List<Event>): String = EventLog.habit(log)?.first ?: log.firstOrNull()?.habitId.orEmpty()
 
-    private fun eventsFor(habitId: String) = EventFactory(deviceId, habitId, { timeZone().id }, clock)
+    private fun eventsFor(habitId: String) = EventFactory(installId.current(), habitId, { timeZone().id }, clock)
 
     companion object {
         const val UNDO_WINDOW_MILLIS = 10_000L
 
         fun factory(container: AppContainer): ViewModelProvider.Factory = viewModelFactory {
-            initializer { AnoikoViewModel(container.store, container.deviceId, container.settings, container.backup) }
+            initializer { AnoikoViewModel(container.store, container.installId, container.settings, container.backup) }
         }
     }
 }

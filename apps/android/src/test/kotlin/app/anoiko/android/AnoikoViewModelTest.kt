@@ -56,12 +56,14 @@ class AnoikoViewModelTest {
     private val store = InMemoryEventStore()
     private val kv = InMemoryKeyValueStore()
     private val settings = SettingsStore(kv)
+    private val idStore = InMemoryKeyValueStore()
+    private val installId = InstallId(idStore)
     private val backup = BackupService(appLabel = "test", kdf = KdfParams(memoryKiB = 8_192, iterations = 1, parallelism = 1))
 
     private fun viewModel(
         eventStore: InMemoryEventStore = store,
         settingsStore: SettingsStore = settings,
-    ) = AnoikoViewModel(eventStore, "test-device", settingsStore, backup, clock, { TimeZone.UTC }, dispatcher)
+    ) = AnoikoViewModel(eventStore, installId, settingsStore, backup, clock, { TimeZone.UTC }, dispatcher)
 
     @BeforeTest
     fun setUp() = Dispatchers.setMain(dispatcher)
@@ -719,6 +721,40 @@ class AnoikoViewModelTest {
         advanceUntilIdle()
         assertEquals(0, vm.today().days)
         assertEquals(2, store.all().size)
+    }
+
+    @Test
+    fun deleteEverythingAlsoErasesTheInstallId() = runTest(dispatcher) {
+        val vm = startedViewModel()
+        advanceUntilIdle()
+        val before = store.all().map { it.deviceId }.toSet().single()
+        assertEquals(before, idStore.getString("deviceId"))
+
+        vm.deleteEverything()
+        advanceUntilIdle()
+        assertNull(idStore.getString("deviceId"))
+
+        // A fresh start gets a new id, the same one for every new event.
+        vm.completeOnboarding(onboarding())
+        vm.reset()
+        advanceUntilIdle()
+        val after = store.all().map { it.deviceId }.toSet().single()
+        assertTrue(after.isNotEmpty() && after != before)
+    }
+
+    @Test
+    fun aBackupFromBeforeDeletingEverythingStillRestores() = runTest(dispatcher) {
+        val vm = startedViewModel()
+        advanceUntilIdle()
+        val original = store.all()
+        val file = vm.exportBackup("a long passphrase")
+
+        vm.deleteEverything()
+        advanceUntilIdle()
+        assertIs<ImportOutcome.Imported>(vm.importBackup(file.bytes, "a long passphrase", ImportMode.REPLACE))
+        advanceUntilIdle()
+        assertEquals(original, store.all())
+        assertIs<AppState.Ready>(vm.state.value)
     }
 
     @Test

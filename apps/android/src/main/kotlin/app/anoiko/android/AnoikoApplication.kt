@@ -9,7 +9,6 @@ import app.anoiko.core.EventStore
 import app.anoiko.core.FileEventStore
 import app.anoiko.core.KeyValueStore
 import app.anoiko.core.SettingsStore
-import app.anoiko.core.Uuids
 import app.anoiko.core.backup.BackupService
 import java.io.File
 
@@ -44,14 +43,5 @@ class AppContainer(context: Context) {
 
     val backup = BackupService(appLabel = "android $versionName")
 
-    /** A random id for this install (never a hardware id), stored in device-only settings. */
-    val deviceId: String = context.getSharedPreferences("device", Context.MODE_PRIVATE).let { prefs ->
-        prefs.getString(KEY_DEVICE_ID, null) ?: Uuids.v4().also {
-            prefs.edit().putString(KEY_DEVICE_ID, it).apply()
-        }
-    }
-
-    private companion object {
-        const val KEY_DEVICE_ID = "deviceId"
-    }
+    val installId = InstallId(SharedPreferencesKeyValueStore(context.getSharedPreferences("device", Context.MODE_PRIVATE)))
 }
