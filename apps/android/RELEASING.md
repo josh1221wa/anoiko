@@ -79,7 +79,7 @@ git tag android/v1.0.0
 git push origin android/v1.0.0
 ```
 
-GitHub then runs the tests, builds and signs the APK, checks the signature, and publishes it with its SHA-256 checksum as a GitHub Release. It stops if the tag and `versionName` differ or a secret is missing. Downloads are public only when the repository is.
+GitHub then runs the tests, builds and signs the APK, checks the signature, and publishes it with its SHA-256 checksum as a GitHub Release. It stops if the tag and `versionName` differ or a secret is missing. Downloads are public only when the repository is. If a tag that already has a release is moved to a newer commit, the new build replaces that release's files once it succeeds. Do that only before anyone else has installed the version: otherwise raise the version.
 
 ## Google Play
 
