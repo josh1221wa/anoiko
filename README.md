@@ -2,7 +2,7 @@
 
 *ανοικοδομώ (anoikodomó): "I rebuild."*
 
-Anoiko is a calm, private streak counter for people rebuilding after a habit. It was made with quitting porn in mind and works for any habit you want to leave behind. Every clean day lays a stone. In time the wall becomes a house, and then a city.
+Anoiko is a calm, private streak counter for people rebuilding after a habit. It works for any habit you want to leave behind. Every clean day lays a stone. In time the wall becomes a house, and then a city.
 
 **[Download for Android](https://github.com/josh1221wa/anoiko/releases/latest)** (8.0 or newer) · [Website](https://josh1221wa.github.io/anoiko/) · [Privacy policy](PRIVACY.md)
 
