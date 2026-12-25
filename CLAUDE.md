@@ -74,7 +74,7 @@ The goals are a consistent feel on every platform, native performance and long-t
   - Debug APK: `./gradlew :apps:android:assembleDebug`
   - Dependency versions all live in `gradle/libs.versions.toml`.
   - Every new rule in the core gets a test; changes to streak math or the backup format also need new cases in `spec/test-vectors/`.
-- **Android privacy settings:** the app has no `INTERNET` permission, and Android's own cloud backup and device-transfer are disabled (`allowBackup="false"` plus `data_extraction_rules.xml`). Keep it that way.
+- **Android privacy settings:** the app has no `INTERNET` permission, and Android's own cloud backup and device-transfer are disabled (`allowBackup="false"` plus `data_extraction_rules.xml`). The AndroidX emoji initializer is removed in the manifest, because it asks the phone's font service (such as Google Play services) for an emoji font. Keep it that way.
 - **iOS constraints:** building, signing and the Simulator require macOS. The plan is GitHub Actions macOS runners (free for public repos) to build and upload to TestFlight. There's no iPhone available, so test on the Simulator through a cloud Mac, with TestFlight testers and a device lab before launch. Publishing needs an Apple Developer Program membership. Development of the shared core and UI happens on Windows.
 
 ## Design (first draft, 2026-11-15)

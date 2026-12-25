@@ -32,8 +32,6 @@ Anoiko doesn't ask Android for permission to use the internet, so the app can't 
 
 Your data leaves the app only when you export a backup.
 
-One technical detail: to show current emoji, a standard Android component in the app may ask your phone's own font service, such as Google Play services, for an emoji font. That request contains nothing you have entered. The font service may download the font itself, under its provider's privacy policy.
-
 ## Backups you make
 
 You can export your streak history, urge log and reasons to a file. It is encrypted with a passphrase you choose (Argon2id and AES-256-GCM).
