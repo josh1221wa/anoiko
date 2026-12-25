@@ -3,6 +3,7 @@ package app.anoiko.android
 
 import android.content.ContentResolver
 import android.net.Uri
+import android.provider.DocumentsContract
 import android.provider.OpenableColumns
 import java.io.InputStream
 
@@ -32,6 +33,16 @@ object BackupFiles {
     fun write(resolver: ContentResolver, uri: Uri, bytes: ByteArray): Boolean = runCatching {
         resolver.openOutputStream(uri, "wt")?.use { it.write(bytes) } != null
     }.getOrDefault(false)
+
+    /** Removes a document that has nothing in it, such as one made by a save that then failed. */
+    fun deleteIfEmpty(resolver: ContentResolver, uri: Uri) {
+        runCatching {
+            val empty = resolver.query(uri, arrayOf(OpenableColumns.SIZE), null, null, null)?.use { cursor ->
+                cursor.moveToFirst() && !cursor.isNull(0) && cursor.getLong(0) == 0L
+            }
+            if (empty == true) DocumentsContract.deleteDocument(resolver, uri)
+        }
+    }
 
     fun displayName(resolver: ContentResolver, uri: Uri): String? = runCatching {
         resolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->

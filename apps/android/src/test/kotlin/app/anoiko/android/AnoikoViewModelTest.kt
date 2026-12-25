@@ -654,6 +654,53 @@ class AnoikoViewModelTest {
     }
 
     @Test
+    fun aRestoreStartedFromTheScreenFinishesAndReportsIt() = runTest(dispatcher) {
+        val vm = startedViewModel()
+        advance(5.days)
+        vm.refreshClock()
+        val exported = vm.exportBackup("correct horse battery")
+        vm.reset()
+        advanceUntilIdle()
+
+        vm.backupPicked(exported.bytes, exported.fileName)
+        vm.startRestore("correct horse battery", ImportMode.REPLACE)
+        assertTrue(vm.restore.value.busy)
+        advanceUntilIdle() // no screen is collecting: the restore still completes
+
+        assertFalse(vm.restore.value.busy)
+        assertTrue(vm.restore.value.done != null)
+        assertEquals(5, vm.today().days)
+
+        vm.endRestore()
+        assertEquals(RestoreState(), vm.restore.value)
+    }
+
+    @Test
+    fun aWrongPassphraseKeepsThePickedFileForAnotherTry() = runTest(dispatcher) {
+        val vm = startedViewModel()
+        val exported = vm.exportBackup("correct horse battery")
+
+        vm.backupPicked(exported.bytes, exported.fileName)
+        vm.startRestore("wrong passphrase", ImportMode.MERGE)
+        advanceUntilIdle()
+
+        assertTrue(vm.restore.value.error != null)
+        assertTrue(vm.restore.value.file != null)
+        assertFalse(vm.restore.value.busy)
+    }
+
+    @Test
+    fun aHeldExportIsHandedOverOnce() = runTest(dispatcher) {
+        val vm = startedViewModel()
+        val exported = vm.exportBackup("correct horse battery")
+
+        vm.holdExport(exported)
+
+        assertTrue(vm.takeExport() === exported)
+        assertNull(vm.takeExport())
+    }
+
+    @Test
     fun mergingTheSameFileTwiceChangesNothing() = runTest(dispatcher) {
         val vm = startedViewModel()
         val exported = vm.exportBackup("correct horse battery")

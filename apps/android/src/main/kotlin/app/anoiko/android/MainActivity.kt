@@ -44,7 +44,6 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.withResumed
 import app.anoiko.core.ThemeMode
 import app.anoiko.core.UrgeOutcome
-import app.anoiko.core.backup.ImportOutcome
 import app.anoiko.ui.Labels
 import app.anoiko.ui.UrgeDraft
 import app.anoiko.ui.screens.ResetSheet
@@ -365,18 +364,19 @@ private fun ExportHost(vm: AnoikoViewModel, container: AppContainer, onBack: () 
     val scope = rememberCoroutineScope()
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
-    var pending by remember { mutableStateOf<ExportedBackup?>(null) }
 
     val saver = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { uri ->
-        val backup = pending
-        pending = null
+        val backup = vm.takeExport()
         busy = false
-        if (uri != null && backup != null) {
-            if (BackupFiles.write(context.contentResolver, uri, backup.bytes)) {
+        if (uri != null) {
+            if (backup != null && BackupFiles.write(context.contentResolver, uri, backup.bytes)) {
                 Toast.makeText(context, "Backup saved.", Toast.LENGTH_SHORT).show()
                 onSaved()
             } else {
-                error = "Couldn't save the file. Try another location."
+                // Android has already made the file. Don't leave an empty one that looks like a backup.
+                BackupFiles.deleteIfEmpty(context.contentResolver, uri)
+                error = "Couldn't save the file. Try again."
+                Toast.makeText(context, "The backup wasn't saved.", Toast.LENGTH_LONG).show()
             }
         }
     }
@@ -391,7 +391,7 @@ private fun ExportHost(vm: AnoikoViewModel, container: AppContainer, onBack: () 
             scope.launch {
                 runCatching { vm.exportBackup(passphrase) }
                     .onSuccess {
-                        pending = it
+                        vm.holdExport(it)
                         saver.launch(it.fileName)
                     }
                     .onFailure {
@@ -411,66 +411,52 @@ private fun ExportHost(vm: AnoikoViewModel, container: AppContainer, onBack: () 
 @Composable
 private fun RestoreHost(vm: AnoikoViewModel, container: AppContainer, hasLocalData: Boolean, onClose: () -> Unit) {
     val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    var file by remember { mutableStateOf<ByteArray?>(null) }
-    var fileName by remember { mutableStateOf<String?>(null) }
-    var busy by remember { mutableStateOf(false) }
-    var error by remember { mutableStateOf<String?>(null) }
-    var done by remember { mutableStateOf<String?>(null) }
+    val restore by vm.restore.collectAsStateWithLifecycle()
     var launched by rememberSaveable { mutableStateOf(false) }
+    val close = {
+        vm.endRestore()
+        onClose()
+    }
+    // Back does nothing while the restore is running.
+    val back = { if (!restore.busy) close() }
 
-    BackHandler { onClose() }
+    BackHandler { back() }
 
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri == null) {
-            onClose()
+            close()
         } else {
             val bytes = BackupFiles.read(context.contentResolver, uri)
-            fileName = BackupFiles.displayName(context.contentResolver, uri)
-            if (bytes == null) error = Labels.importFailure(app.anoiko.core.backup.ImportFailure.NOT_A_BACKUP) else file = bytes
+            vm.backupPicked(bytes, BackupFiles.displayName(context.contentResolver, uri))
         }
     }
     LaunchedEffect(Unit) {
         if (!launched) {
             launched = true
+            vm.endRestore()
             picker.launch(arrayOf("*/*"))
         }
     }
 
-    val bytes = file
-    if (bytes == null && error == null) {
+    if (restore.file == null && restore.error == null) {
         Column(
             Modifier.fillMaxSize().background(Anoiko.colors.background).safeDrawingPadding().padding(24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = androidx.compose.foundation.layout.Arrangement.Center,
         ) {
             Text("Choose your backup file…", style = Anoiko.type.body, color = Anoiko.colors.muted)
-            QuietButton("Cancel", onClose)
+            QuietButton("Cancel", close)
         }
     } else {
         ImportScreen(
-            fileName = fileName,
+            fileName = restore.fileName,
             hasLocalData = hasLocalData,
-            busy = busy,
-            error = error,
-            done = done,
-            onRestore = { passphrase, mode ->
-                if (bytes != null) {
-                    busy = true
-                    error = null
-                    scope.launch {
-                        when (val outcome = vm.importBackup(bytes, passphrase, mode)) {
-                            is ImportOutcome.Imported -> done = Labels.importDone(outcome.added, outcome.skipped)
-                            is ImportOutcome.Failed -> error = Labels.importFailure(outcome.reason)
-                        }
-                        busy = false
-                    }
-                } else {
-                    onClose()
-                }
-            },
-            onFinish = onClose,
-            onBack = onClose,
+            busy = restore.busy,
+            error = restore.error,
+            done = restore.done,
+            onRestore = { passphrase, mode -> if (restore.file != null) vm.startRestore(passphrase, mode) else close() },
+            onFinish = close,
+            onBack = back,
         )
     }
 }

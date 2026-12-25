@@ -20,9 +20,11 @@ import app.anoiko.core.TimeProblem
 import app.anoiko.core.UrgeOutcome
 import app.anoiko.core.Uuids
 import app.anoiko.core.backup.BackupService
+import app.anoiko.core.backup.ImportFailure
 import app.anoiko.core.backup.ImportMode
 import app.anoiko.core.backup.ImportOutcome
 import app.anoiko.core.backup.PassphraseProblem
+import app.anoiko.ui.Labels
 import app.anoiko.ui.MarkerRowUi
 import app.anoiko.ui.MilestoneCopy
 import app.anoiko.ui.ProgressUiState
@@ -32,6 +34,7 @@ import app.anoiko.ui.UrgeDraft
 import app.anoiko.ui.UrgesUiState
 import app.anoiko.ui.screens.OnboardingResult
 import app.anoiko.ui.screens.TodayUiState
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -69,6 +72,15 @@ sealed interface AppState {
 
 /** A backup file ready to be saved. */
 class ExportedBackup(val fileName: String, val bytes: ByteArray)
+
+/** Where a restore has got to: the picked file, then whether it is running, failed or done. */
+data class RestoreState(
+    val file: ByteArray? = null,
+    val fileName: String? = null,
+    val busy: Boolean = false,
+    val error: String? = null,
+    val done: String? = null,
+)
 
 /**
  * Holds the event log in memory, appends new events to the store, and derives screen state
@@ -299,6 +311,54 @@ class AnoikoViewModel(
         settingsFlow.value = readSettings()
         transient.value = Transient(settingsVersion = transient.value.settingsVersion + 1)
         enqueueWrite { store.clear() }
+    }
+
+    // Both live here, not on the screens, so a rotation or the lock screen can't drop them.
+    private var pendingExport: ExportedBackup? = null
+    private val restoreFlow = MutableStateFlow(RestoreState())
+    val restore: StateFlow<RestoreState> = restoreFlow
+
+    /** Keeps [backup] while Android's picker asks where to save it. */
+    fun holdExport(backup: ExportedBackup) {
+        pendingExport = backup
+    }
+
+    /** The backup to write, once. Null if Android ended the app while the picker was open. */
+    fun takeExport(): ExportedBackup? = pendingExport.also { pendingExport = null }
+
+    /** The user picked a file to restore. [bytes] is null if it couldn't be read or is too large. */
+    fun backupPicked(bytes: ByteArray?, fileName: String?) {
+        restoreFlow.value = RestoreState(
+            file = bytes,
+            fileName = fileName,
+            error = if (bytes == null) Labels.importFailure(ImportFailure.NOT_A_BACKUP) else null,
+        )
+    }
+
+    /** Restores the picked file. It runs to the end even if the screen goes away. */
+    fun startRestore(passphrase: String, mode: ImportMode) {
+        val current = restoreFlow.value
+        val file = current.file ?: return
+        if (current.busy) return
+        restoreFlow.value = current.copy(busy = true, error = null)
+        viewModelScope.launch {
+            val result = try {
+                when (val outcome = importBackup(file, passphrase, mode)) {
+                    is ImportOutcome.Imported -> current.copy(done = Labels.importDone(outcome.added, outcome.skipped), error = null)
+                    is ImportOutcome.Failed -> current.copy(error = Labels.importFailure(outcome.reason))
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                current.copy(error = "Couldn't restore the backup. Try again.")
+            }
+            restoreFlow.value = result
+        }
+    }
+
+    /** Forgets the picked file when the Restore screen is closed. */
+    fun endRestore() {
+        restoreFlow.value = RestoreState()
     }
 
     // ---- Internals -------------------------------------------------------------------------
