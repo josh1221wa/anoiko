@@ -1,0 +1,121 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<!-- Copyright (C) 2026 Joshua Varghese Thomji -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Anoiko: a private streak counter for rebuilding</title>
+<meta name="description" content="A calm, private habit-recovery streak counter for Android. Every clean day lays a stone. No account, no server, no tracking. Free and open source.">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top wrap">
+  <a class="brand" href="./"><img src="icon.svg" alt="" width="32" height="32">Anoiko</a>
+  <nav aria-label="Main">
+    <a href="#wall">The wall</a>
+    <a href="privacy.html">Privacy</a>
+    <a href="https://github.com/josh1221wa/anoiko">GitHub</a>
+  </nav>
+</header>
+
+<main>
+<section class="hero wrap">
+  <div class="hero-text">
+    <p class="label"><span lang="el">ανοικοδομώ</span> · anoikodomó</p>
+    <h1>I rebuild.</h1>
+    <p class="lead">Anoiko is a calm, private streak counter for people rebuilding after a habit. Every clean day lays a stone. In time the wall becomes a house, and then a city.</p>
+    <div class="actions">
+      <a class="btn primary" href="https://github.com/josh1221wa/anoiko/releases/latest">Download for Android</a>
+      <a class="btn secondary" href="https://github.com/josh1221wa/anoiko">Read the code</a>
+    </div>
+    <p class="small">Free and open source · Android 8.0 or newer · No account</p>
+  </div>
+
+  <div class="phone" role="img" aria-label="The Today screen: a 47 day streak with its wall of stones">
+    <div class="phone-head"><img src="icon.svg" alt="" width="24" height="24">My streak</div>
+    <p class="label">Current streak</p>
+    <p class="count">47</p>
+    <p class="unit">days</p>
+    <p class="time">6 h 12 min</p>
+    <svg id="today-wall" viewBox="0 70 260 145" aria-hidden="true"></svg>
+    <p class="stats"><span>Best <b>47</b> days</span><span>Arch in <b>13</b> days</span></p>
+    <span class="btn primary">I feel an urge</span>
+    <span class="quiet">Reset counter</span>
+  </div>
+</section>
+
+<section class="band" id="wall">
+  <div class="wrap wall-grid">
+    <div>
+      <h2>Watch it being built</h2>
+      <p>Drag through the days. The first month lays one stone a day. After that the wall grows toward the next of 19 milestones, from First stone on day 1 to Parthenon at ten years.</p>
+      <label class="label" for="slider">Day</label>
+      <input id="slider" type="range" min="0" max="18" step="1" value="6">
+      <div class="chips" id="chips"></div>
+      <button class="btn secondary" id="reset" type="button">Reset the counter</button>
+      <p class="small">A relapse brings the whole wall down, and you build it again. Your best streak stays on record as the height to beat.</p>
+    </div>
+    <figure>
+      <svg id="scene" viewBox="0 0 260 220" role="img" aria-label="The wall"></svg>
+      <figcaption aria-live="polite"><span id="day-number"></span><span id="day-name"></span></figcaption>
+    </figure>
+  </div>
+</section>
+
+<section class="wrap">
+  <h2>What is in it</h2>
+  <ul class="features">
+    <li><h3>A quiet counter</h3><p>Days, hours and minutes since you began. No ticking seconds, no confetti.</p></li>
+    <li><h3>Steady</h3><p>For the moment an urge hits: slow breathing, your own reasons and a ten minute timer to ride it out.</p></li>
+    <li><h3>Urge log</h3><p>Optional. Note strength and triggers, and see which times of day are hardest.</p></li>
+    <li><h3>Calendar</h3><p>Held days and resets, month by month.</p></li>
+    <li><h3>App lock</h3><p>Your phone's fingerprint, face or screen lock, with the recent apps preview hidden.</p></li>
+    <li><h3>Encrypted backup</h3><p>Export a file locked with your passphrase and keep it wherever you like.</p></li>
+  </ul>
+</section>
+
+<section class="band">
+  <div class="wrap split">
+    <div>
+      <h2>Yours alone</h2>
+      <p>What you track here is as personal as it gets, so it never leaves your phone unless you export it yourself.</p>
+      <p><a href="privacy.html">Read the privacy policy</a></p>
+    </div>
+    <ul class="ticks">
+      <li>The app has no internet permission, so it cannot open a network connection.</li>
+      <li>No account, server, ads, analytics or tracking.</li>
+      <li>Android's cloud backup and phone to phone transfer are turned off for its data.</li>
+      <li>After setup, the habit is not named on screen.</li>
+      <li>Delete everything really does erase everything.</li>
+    </ul>
+  </div>
+</section>
+
+<section class="wrap split">
+  <div>
+    <h2>Install it</h2>
+    <ol>
+      <li>On your Android phone, open the <a href="https://github.com/josh1221wa/anoiko/releases/latest">latest release</a> and download the APK.</li>
+      <li>Open the file. If Android asks, allow your browser to install apps.</li>
+      <li>Optional: compare the file with the SHA-256 checksum published next to it.</li>
+    </ol>
+  </div>
+  <div>
+    <h2>Open source, free forever</h2>
+    <p>Anoiko was made with quitting porn in mind and works for any habit. There is nothing to buy, and anyone can check how it handles data.</p>
+    <p>It is written in Kotlin with Compose Multiplatform and licensed under GPL-3.0-or-later. Android comes first, with other platforms planned.</p>
+    <p><a href="https://github.com/josh1221wa/anoiko">Source code on GitHub</a></p>
+  </div>
+</section>
+</main>
+
+<footer class="wrap">
+  <p>This page uses no cookies or analytics and loads nothing from other sites.</p>
+  <p><a href="privacy.html">Privacy</a> · <a href="https://github.com/josh1221wa/anoiko/blob/main/LICENSE">Licence</a> · Fonts: <a href="fonts/Literata-OFL.txt">Literata</a> and <a href="fonts/Inter-OFL.txt">Inter</a>, OFL 1.1</p>
+</footer>
+<script src="wall-data.js"></script>
+<script src="wall.js"></script>
+</body>
+</html>

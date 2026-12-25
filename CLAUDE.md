@@ -61,6 +61,7 @@ The goals are a consistent feel on every platform, native performance and long-t
   ```
   spec/        data-model.md, backup-format.md, milestones.json, test-vectors/, tools/ (exist); design tokens (to come)
   design/      mockups (exists)
+  site/        website for GitHub Pages; `node site/build.mjs` builds it (exists)
   shared/core  Kotlin Multiplatform core: event log, derivation, backup (exists)
   shared/ui    Compose Multiplatform UI: theme, wall, screens (exists)
   apps/        android/ (exists); wear/, ios/, watch/, web/ later
@@ -112,6 +113,6 @@ Full mockups live in [`design/`](design/README.md): foundations, app map, every 
 ## Open items
 
 - [ ] Before launch, check the name "Anoiko" with EUIPO, BOIP (Benelux), Google Play and the domains (anoiko.app / getanoiko.com)
-- [ ] Privacy policy: drafted in `PRIVACY.md` (Google Play requires one even when no data is collected). The app shows it in Settings › About. Before launch, make it reachable at a public URL. The developer name in it must match the store listing. Update it whenever the app handles data differently
+- [ ] Privacy policy: drafted in `PRIVACY.md` (Google Play requires one even when no data is collected). The app shows it in Settings › About. Before launch, make it reachable at a public URL. The website does this (`privacy.html`, built from `PRIVACY.md`) once the repo is public and Pages is on. The developer name in it must match the store listing. Update it whenever the app handles data differently
 - [ ] Review the English wording of the milestone cards and the other new screens before launch, and move all text into translations when other languages start
 - [ ] Settings › "Open source, free forever · View the code": once the repository is public, make it open the repo (it shows an About note for now). Opening a browser needs no INTERNET permission

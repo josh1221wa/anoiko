@@ -1,0 +1,47 @@
+name: Website
+
+# Publishes site/ to GitHub Pages. Needs, once: Settings > Pages > Source > GitHub Actions.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "site/**"
+      - "PRIVACY.md"
+      - "design/wall-by-day.html"
+      - "shared/ui/src/commonMain/composeResources/font/**"
+      - "third_party/fonts/**"
+      - ".github/workflows/pages.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    # Pages on a free plan needs a public repository, so this is skipped while it is private.
+    if: ${{ !github.event.repository.private }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build the site
+        run: node site/build.mjs
+
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: site/build
+
+      - id: deploy
+        uses: actions/deploy-pages@v5
